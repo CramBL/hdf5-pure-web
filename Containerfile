@@ -11,9 +11,11 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=node /usr/local/bin/node /usr/local/bin/node
-COPY --from=node /usr/local/lib/node_modules /usr/local/lib/node_modules
-RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
-    && npm install -g "pnpm@${PNPM_VERSION}"
+RUN case "$(uname -m)" in x86_64) pnpm_arch=x64 ;; aarch64) pnpm_arch=arm64 ;; esac \
+    && mkdir -p /opt/pnpm \
+    && curl -fsSL "https://github.com/pnpm/pnpm/releases/download/v${PNPM_VERSION}/pnpm-linux-${pnpm_arch}.tar.gz" \
+       | tar -xz -C /opt/pnpm \
+    && ln -s /opt/pnpm/pnpm /usr/local/bin/pnpm
 
 RUN arch="$(uname -m)" \
     && curl -fsSL "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/${WASM_BINDGEN_VERSION}/wasm-bindgen-${WASM_BINDGEN_VERSION}-${arch}-unknown-linux-musl.tar.gz" \
