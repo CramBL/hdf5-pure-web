@@ -1,5 +1,7 @@
 # hdf5-pure-web
 
+### 👉 [Open the viewer in your browser](https://crambl.github.io/hdf5-pure-web/) 👈
+
 A client-side HDF5 viewer like [myHDF5](https://myhdf5.hdfgroup.org/), built on
 [`hdf5-pure`](https://github.com/CramBL/hdf5-pure) compiled to WebAssembly and
 [H5Web](https://github.com/silx-kit/h5web).
