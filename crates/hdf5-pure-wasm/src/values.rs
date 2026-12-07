@@ -43,6 +43,7 @@ pub fn read(ds: &Dataset, start: &[u64], count: &[u64]) -> Result<Data, String> 
         RawDType::U16 => Data::U16(ds.read_u16_region(start, count).map_err(e)?),
         RawDType::U32 => Data::U32(ds.read_u32_region(start, count).map_err(e)?),
         RawDType::U64 => Data::U64(ds.read_u64_region(start, count).map_err(e)?),
+        RawDType::Enum(_) => read_enum(ds, start, count)?,
         RawDType::String | RawDType::VariableLengthString => Data::Values(
             ds.read_string_region(start, count)
                 .map_err(e)?
@@ -64,6 +65,26 @@ pub fn read(ds: &Dataset, start: &[u64], count: &[u64]) -> Result<Data, String> 
             let raw = ds.read_raw_region(start, count).map_err(e)?;
             Data::Values(raw.chunks_exact(size).map(|b| decode(&dt, b)).collect())
         }
+    })
+}
+
+/// Reads an enumeration through the typed reader of its integer base type.
+fn read_enum(ds: &Dataset, start: &[u64], count: &[u64]) -> Result<Data, String> {
+    let e = |e: hdf5_pure::Error| e.to_string();
+    let dt = ds.datatype().map_err(e)?;
+    let Some((Datatype::FixedPoint(base), _)) = crate::compat::enum_parts(&dt) else {
+        return Err("enumeration without an integer base type".into());
+    };
+    Ok(match (base.size().get(), base.layout().signed()) {
+        (1, true) => Data::I8(ds.read_i8_region(start, count).map_err(e)?),
+        (1, false) => Data::U8(ds.read_u8_region(start, count).map_err(e)?),
+        (2, true) => Data::I16(ds.read_i16_region(start, count).map_err(e)?),
+        (2, false) => Data::U16(ds.read_u16_region(start, count).map_err(e)?),
+        (4, true) => Data::I32(ds.read_i32_region(start, count).map_err(e)?),
+        (4, false) => Data::U32(ds.read_u32_region(start, count).map_err(e)?),
+        (8, true) => Data::I64(ds.read_i64_region(start, count).map_err(e)?),
+        (8, false) => Data::U64(ds.read_u64_region(start, count).map_err(e)?),
+        (size, _) => return Err(format!("unsupported {size}-byte enumeration base type")),
     })
 }
 

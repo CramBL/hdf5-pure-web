@@ -354,7 +354,14 @@ mod tests {
             values(&file, "/compound", Some("2:3")),
             [Value::List(vec![Value::Num(3.0), Value::Num(-2.25)])]
         );
-        assert_eq!(values(&file, "/enum_u8", None)[1], Value::Num(2.0));
+        assert_eq!(
+            value(&file, "/enum_u8", None).unwrap().0,
+            Data::U8(vec![0, 2, 1, 1])
+        );
+        assert_eq!(
+            value(&file, "/bool", Some("1:3")).unwrap().0,
+            Data::U8(vec![0, 1])
+        );
         assert_eq!(
             values(&file, "/complex", None)[1],
             Value::List(vec![Value::Num(0.0), Value::Num(2.5)])
