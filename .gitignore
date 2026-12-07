@@ -12,3 +12,14 @@ public/engines/release/
 public/engines/main/
 public/engines/manifest.json
 public/samples/
+
+# The Python project under scripts/python: its environment, caches and bytecode.
+scripts/python/.venv/
+.ruff_cache/
+.pytest_cache/
+__pycache__/
+
+# Vale: synced packages, pinned by URL in .vale.ini. The project style and
+# vocabulary are committed.
+.vale/styles/Slop/
+.vale/styles/.vale-config/

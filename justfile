@@ -1,5 +1,10 @@
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
+# Lint prose in docs, comments and commit messages with vale
+mod prose "scripts/prose.just"
+# Format, lint and test the Python tooling under scripts/python
+mod python "scripts/python.just"
+
 image := "localhost/hdf5-pure-web-dev:" + `sha256sum Containerfile rust-toolchain.toml | sha256sum | cut -c1-12`
 engine := "podman"
 # Local hdf5-pure checkout used for the `main` engine.
@@ -64,6 +69,10 @@ check: image
     {{ run }} cargo clippy --workspace --all-targets --locked -- -D warnings
     {{ run }} cargo clippy -p hdf5-pure-wasm --target wasm32-unknown-unknown --locked -- -D warnings
     {{ run }} pnpm typecheck
+
+# Lint the GitHub workflows with `zizmor`
+zizmor:
+    zizmor .github/workflows
 
 fmt: image
     {{ run }} cargo fmt --all

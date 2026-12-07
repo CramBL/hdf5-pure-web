@@ -1,0 +1,30 @@
+[project]
+name = "hdf5-pure-web-scripts"
+version = "0"
+description = "The repository's Python tooling: the prose lint"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+lint-prose = "hdf5_pure_web_scripts.prose:main"
+
+[dependency-groups]
+dev = ["ruff>=0.16.6", "pytest>=9.1.1"]
+
+[tool.uv]
+default-groups = []
+
+[build-system]
+requires = ["uv_build>=0.12.5,<0.13.0"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 100
+# The directories whose modules ruff sorts as first-party imports.
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

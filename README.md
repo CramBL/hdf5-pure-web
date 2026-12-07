@@ -12,7 +12,8 @@ A client-side HDF5 viewer like [myHDF5](https://myhdf5.hdfgroup.org/), built on
 ## Development
 
 The toolchain (Rust with the wasm32 target, `wasm-bindgen`, `wasm-opt`, Node and `pnpm`) runs in
-a container. You need [`just`](https://just.systems) and `podman`.
+a container. You need [`just`](https://just.systems) and `podman`. The lint recipes also need `uv`
+and `zizmor`.
 
 ```sh
 just install          # install the pnpm dependencies
@@ -28,6 +29,9 @@ just dev              # serve on http://localhost:5173
 | `just check` | Check formatting, run clippy (native and wasm32) and type-check the TypeScript |
 | `just test` | Run the Rust tests |
 | `just e2e` | Run the Playwright tests against the production build |
+| `just prose` | Run Vale on the lines and commit messages added since `origin/trunk` |
+| `just zizmor` | Lint the GitHub workflows with `zizmor` |
+| `just python` | Run ruff and pytest on `scripts/python` |
 | `just bump <major\|minor\|patch>` | Bump the version in `Cargo.toml`, `package.json` and `CHANGELOG.md` |
 
 Set `HDF5_PURE_DIR` to build the `main` engine from a checkout other than `../hdf5-pure`.
