@@ -1,0 +1,81 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [trunk]
+  workflow_dispatch:
+  # Lets hdf5-pure request a rebuild on pushes to main and on releases.
+  repository_dispatch:
+    types: [hdf5-pure-push, hdf5-pure-release]
+
+permissions: {}
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  # No cache here: what this job builds is published.
+  build:
+    name: build / ubuntu-24.04
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Checkout hdf5-pure main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: CramBL/hdf5-pure
+          ref: main
+          path: .cache/hdf5-pure
+          persist-credentials: false
+
+      - name: Install tools
+        uses: taiki-e/install-action@8cca0918f8471c33515202b73f56ab27f2bed283 # v2.87.29
+        with:
+          tool: just@1.59.0
+
+      - run: just install
+      - name: Use the newest hdf5-pure release from crates.io
+        run: just x cargo update -p hdf5-pure
+      - run: just engine-release
+      # A breaking change on hdf5-pure main only disables the main engine.
+      - name: Build main engine
+        continue-on-error: true
+        run: HDF5_PURE_DIR="$PWD/.cache/hdf5-pure" just engine-main
+      - run: just sample
+      - run: just e2e
+
+      - name: Build site for the Pages path
+        env:
+          REPO_NAME: ${{ github.event.repository.name }}
+        run: just x env VITE_BASE_PATH="/$REPO_NAME/" pnpm build
+
+      - name: Upload site
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: dist
+
+  deploy:
+    name: deploy
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

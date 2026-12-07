@@ -57,6 +57,12 @@ ranges from it as they're needed.
 The `next` feature builds the engine against `hdf5-pure` main. `crates/hdf5-pure-wasm/src/compat.rs`
 holds the API differences between that and the latest release.
 
+## Deployment
+
+`.github/workflows/deploy.yml` builds both engines on every push to `trunk` and publishes the site
+to GitHub Pages. If the `main` engine fails to build, the site is published with the release engine
+only. A `repository_dispatch` of type `hdf5-pure-push` or `hdf5-pure-release` also starts a deploy.
+
 ## License
 
 Licensed under either of [Apache License, Version 2.0](LICENSE-APACHE) or [MIT license](LICENSE-MIT)
