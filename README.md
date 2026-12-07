@@ -27,6 +27,7 @@ just dev              # serve on http://localhost:5173
 |--------|--------------|
 | `just check` | Check formatting, run clippy (native and wasm32) and type-check the TypeScript |
 | `just test` | Run the Rust tests |
+| `just e2e` | Run the Playwright tests against the production build |
 | `just bump <major\|minor\|patch>` | Bump the version in `Cargo.toml`, `package.json` and `CHANGELOG.md` |
 
 Set `HDF5_PURE_DIR` to build the `main` engine from a checkout other than `../hdf5-pure`.
@@ -46,8 +47,8 @@ data provider: it sends each request to a Web Worker and waits for the reply bef
 next. The worker loads the selected engine, which opens the file with `hdf5-pure` and reads byte
 ranges from it as they're needed.
 
-`crates/sample-file` writes the sample file that the Rust tests and the "Try a sample file"
-button use.
+`crates/sample-file` writes the sample file that the Rust tests, the Playwright tests and the
+"Try a sample file" button use.
 
 The `next` feature builds the engine against `hdf5-pure` main. `crates/hdf5-pure-wasm/src/compat.rs`
 holds the API differences between that and the latest release.

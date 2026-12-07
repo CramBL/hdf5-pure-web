@@ -5,6 +5,7 @@ engine := "podman"
 # Local hdf5-pure checkout used for the `main` engine.
 hdf5_pure_dir := env("HDF5_PURE_DIR", justfile_directory() / ".." / "hdf5-pure")
 dev_port := "5173"
+playwright_image := "mcr.microsoft.com/playwright:v" + `jq -r '.devDependencies["@playwright/test"]' package.json` + "-noble"
 
 base := engine + " run --rm --init --userns=keep-id -e HOME=/tmp -v " + quote(justfile_directory()) + ":/work"
 run := base + " " + image
@@ -48,6 +49,12 @@ dev: image
 
 build: image
     {{ run }} pnpm build
+
+# Browser smoke test of the production build (needs `just engines sample` first)
+e2e *ARGS: build
+    {{ engine }} run --rm --init --userns=keep-id -e HOME=/tmp -e CI=1 --ipc=host \
+        -v {{ quote(justfile_directory()) }}:/work -w /work {{ playwright_image }} \
+        node node_modules/@playwright/test/cli.js test {{ ARGS }}
 
 test: image
     {{ run }} cargo test --workspace --locked
