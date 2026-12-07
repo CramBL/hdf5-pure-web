@@ -38,6 +38,10 @@ engine-release: image
 engine-main: image
     {{ base }} -v {{ quote(hdf5_pure_dir) }}:/hdf5-pure:ro {{ image }} scripts/build-engine.sh main /hdf5-pure
 
+# Generate public/samples/sample.h5, the viewer's "Try a sample file"
+sample: image
+    {{ run }} cargo run -q --release --locked -p sample-file -- public/samples/sample.h5
+
 # Dev server with hot reload on http://localhost:5173
 dev: image
     {{ base }} -it -p {{ dev_port }}:{{ dev_port }} {{ image }} pnpm dev --host 0.0.0.0 --port {{ dev_port }} --strictPort

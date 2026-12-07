@@ -17,6 +17,7 @@ a container. You need [`just`](https://just.systems) and `podman`.
 ```sh
 just install          # install the pnpm dependencies
 just engines          # build both WASM engines, main from ../hdf5-pure
+just sample           # generate public/samples/sample.h5
 just dev              # serve on http://localhost:5173
 ```
 
@@ -44,6 +45,9 @@ H5Web draws the file tree, the metadata and the plots. `src/provider/Hdf5PureApi
 data provider: it sends each request to a Web Worker and waits for the reply before sending the
 next. The worker loads the selected engine, which opens the file with `hdf5-pure` and reads byte
 ranges from it as they're needed.
+
+`crates/sample-file` writes the sample file that the Rust tests and the "Try a sample file"
+button use.
 
 The `next` feature builds the engine against `hdf5-pure` main. `crates/hdf5-pure-wasm/src/compat.rs`
 holds the API differences between that and the latest release.

@@ -39,6 +39,16 @@ export function App() {
     onDrop: ([accepted]) => accepted && setFile(accepted),
   });
 
+  async function openSample() {
+    try {
+      const res = await fetch(new URL('samples/sample.h5', document.baseURI));
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      setFile(new File([await res.blob()], 'sample.h5'));
+    } catch (err) {
+      setError(`Could not load the sample file: ${String(err)}`);
+    }
+  }
+
   const engine = manifest[channel];
 
   return (
@@ -63,6 +73,11 @@ export function App() {
         <button type="button" onClick={open}>
           {file ? 'Open another file' : 'Open HDF5 file'}
         </button>
+        {!file && (
+          <button type="button" onClick={() => void openSample()}>
+            Try a sample file
+          </button>
+        )}
 
         {file && (
           <span className="muted">

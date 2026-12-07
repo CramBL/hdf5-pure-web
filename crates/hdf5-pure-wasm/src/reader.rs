@@ -213,3 +213,165 @@ fn leaf_name(path: &str) -> String {
         Some((_, leaf)) => leaf.to_string(),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::model::DType;
+
+    fn sample() -> File {
+        File::from_bytes(sample_file::build()).expect("open sample")
+    }
+
+    fn dataset(file: &File, path: &str) -> (Shape, DType) {
+        match entity(file, path).unwrap() {
+            Entity::Dataset { shape, dtype, .. } => (shape, dtype),
+            other => panic!("{path} is not a dataset: {other:?}"),
+        }
+    }
+
+    fn values(file: &File, path: &str, selection: Option<&str>) -> Vec<Value> {
+        match value(file, path, selection).unwrap().0 {
+            Data::Values(v) => v,
+            other => panic!("{path}: expected generic values, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn root_lists_children_with_kinds_and_attributes() {
+        let Entity::Group {
+            name,
+            children: Some(children),
+            attributes,
+            ..
+        } = entity(&sample(), "/").unwrap()
+        else {
+            panic!("root is not a group with children");
+        };
+        assert_eq!(name, "/");
+        let names: Vec<_> = attributes.iter().map(|a| a.name.as_str()).collect();
+        assert_eq!(names, ["calibration", "revision", "title"]);
+        assert_eq!(attributes[0].shape, Shape::Array { dims: vec![3] });
+        assert_eq!(attributes[1].shape, Shape::Scalar { dims: [] });
+        assert!(children.iter().any(|c| matches!(c,
+            Entity::Group { path, children: None, .. } if path == "/nested")));
+        assert!(children.iter().any(|c| matches!(c,
+            Entity::Dataset { path, .. } if path == "/cube_u16")));
+    }
+
+    #[test]
+    fn nested_paths_resolve_with_or_without_leading_slash() {
+        let file = sample();
+        assert_eq!(
+            dataset(&file, "/nested/deeper/leaf").0,
+            Shape::Array { dims: vec![3] }
+        );
+        assert_eq!(
+            dataset(&file, "nested/deeper/leaf").0,
+            Shape::Array { dims: vec![3] }
+        );
+        assert!(entity(&file, "/missing").is_err());
+    }
+
+    #[test]
+    fn datatypes_map_to_h5web_classes() {
+        let file = sample();
+        assert_eq!(
+            dataset(&file, "/big_i64").1,
+            DType::Integer {
+                signed: true,
+                size: 64,
+                endianness: Some("little-endian")
+            }
+        );
+        assert!(matches!(dataset(&file, "/bool").1, DType::Bool { .. }));
+        let DType::Enum { mapping, .. } = dataset(&file, "/enum_u8").1 else {
+            panic!("enum_u8 is not an enum");
+        };
+        assert_eq!(
+            mapping,
+            [(0, "RED".into()), (1, "GREEN".into()), (2, "BLUE".into())]
+        );
+        let DType::Compound { fields } = dataset(&file, "/compound").1 else {
+            panic!("compound is not a compound");
+        };
+        let names: Vec<_> = fields.iter().map(|(n, _)| n.as_str()).collect();
+        assert_eq!(names, ["id", "value"]);
+        assert!(matches!(
+            dataset(&file, "/complex").1,
+            DType::Complex { .. }
+        ));
+        assert!(matches!(
+            dataset(&file, "/strings_vlen").1,
+            DType::String { length: None, .. }
+        ));
+        assert!(matches!(
+            dataset(&file, "/strings_fixed").1,
+            DType::String {
+                length: Some(_),
+                ..
+            }
+        ));
+    }
+
+    #[test]
+    fn chunked_deflate_slice_reads_one_frame() {
+        let (data, scalar) = value(&sample(), "/cube_u16", Some("3, :, :")).unwrap();
+        let Data::U16(frame) = data else {
+            panic!("expected u16 data")
+        };
+        assert!(!scalar);
+        assert_eq!(frame.len(), 32 * 32);
+        assert_eq!(frame[0], 3072);
+    }
+
+    #[test]
+    fn scalar_and_64_bit_values() {
+        let file = sample();
+        assert_eq!(dataset(&file, "/scalar_f64").0, Shape::Scalar { dims: [] });
+        assert_eq!(
+            value(&file, "/scalar_f64", None).unwrap(),
+            (Data::F64(vec![42.5]), true)
+        );
+        assert_eq!(
+            value(&file, "/big_u64", None).unwrap().0,
+            Data::U64(vec![0, u64::MAX])
+        );
+    }
+
+    #[test]
+    fn strings_compound_enum_and_complex_values() {
+        let file = sample();
+        assert_eq!(
+            values(&file, "/strings_vlen", Some("2:3"))[0],
+            Value::Str("ünïcödé".into())
+        );
+        assert_eq!(
+            values(&file, "/strings_fixed", None)[1],
+            Value::Str("beta".into())
+        );
+        assert_eq!(
+            values(&file, "/compound", Some("2:3")),
+            [Value::List(vec![Value::Num(3.0), Value::Num(-2.25)])]
+        );
+        assert_eq!(values(&file, "/enum_u8", None)[1], Value::Num(2.0));
+        assert_eq!(
+            values(&file, "/complex", None)[1],
+            Value::List(vec![Value::Num(0.0), Value::Num(2.5)])
+        );
+    }
+
+    #[test]
+    fn attribute_values_and_search() {
+        let file = sample();
+        let attrs = attr_values(&file, "/entry/spectrum").unwrap();
+        assert!(attrs.contains(&("signal".into(), Value::Str("counts".into()))));
+        assert!(attrs.contains(&(
+            "axes".into(),
+            Value::List(vec![Value::Str("energy".into())])
+        )));
+        let paths = searchable_paths(&file, "/").unwrap();
+        assert!(paths.contains(&"/nested/deeper/leaf".to_string()));
+        assert!(paths.contains(&"/entry/spectrum/counts".to_string()));
+    }
+}
