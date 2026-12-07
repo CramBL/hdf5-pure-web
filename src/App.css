@@ -1,0 +1,78 @@
+:root {
+  color-scheme: light dark;
+  --border: #d4d4d8;
+  --muted: #71717a;
+  --accent: #2563eb;
+  --danger: #b91c1c;
+  font-family: system-ui, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --border: #3f3f46;
+    --muted: #a1a1aa;
+    --accent: #60a5fa;
+    --danger: #f87171;
+  }
+}
+
+body {
+  margin: 0;
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.topbar .spacer {
+  flex: 1;
+}
+
+.topbar a {
+  color: inherit;
+}
+
+.muted {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.error {
+  color: var(--danger);
+  font-size: 0.9rem;
+}
+
+.viewer {
+  flex: 1;
+  min-height: 0;
+}
+
+.dropzone {
+  display: grid;
+  place-items: center;
+  height: calc(100% - 2rem);
+  margin: 1rem;
+  border: 2px dashed var(--border);
+  border-radius: 8px;
+  text-align: center;
+  cursor: pointer;
+}
+
+.dropzone[data-active='true'] {
+  border-color: var(--accent);
+}
+
+.dropzone p {
+  margin: 0.5rem;
+}

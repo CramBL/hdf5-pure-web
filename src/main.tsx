@@ -1,0 +1,12 @@
+import { enableBigIntSerialization } from '@h5web/app';
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { App } from './App';
+
+enableBigIntSerialization();
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
+);
