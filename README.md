@@ -1,6 +1,12 @@
-# hdf5-pure-web
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="artwork/hdf5-pure-web-logo-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="artwork/hdf5-pure-web-logo-light.svg" />
+    <img alt="hdf5-pure-web" src="artwork/hdf5-pure-web-logo-light.svg" width="460" />
+  </picture>
+</p>
 
-### 👉 [Open the viewer in your browser](https://crambl.github.io/hdf5-pure-web/) 👈
+<h3 align="center">👉 <a href="https://crambl.github.io/hdf5-pure-web/">Open the viewer in your browser</a> 👈</h3>
 
 A client-side HDF5 viewer like [myHDF5](https://myhdf5.hdfgroup.org/), built on
 [`hdf5-pure`](https://github.com/CramBL/hdf5-pure) compiled to WebAssembly and

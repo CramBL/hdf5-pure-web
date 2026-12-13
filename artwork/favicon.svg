@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="64" height="64" role="img" aria-label="hdf5-pure-web favicon">
+  <title>hdf5-pure-web</title>
+  <style>
+    .primary   { fill: #161B26; }
+    .secondary { fill: #525B66; }
+    .accent    { fill: #84CC16; }
+    .web       { fill: #06B6D4; }
+    @media (prefers-color-scheme: dark) {
+      .primary   { fill: #F1F5F9; }
+      .secondary { fill: #94A3B8; }
+      .accent    { fill: #A3E635; }
+      .web       { fill: #22D3EE; }
+    }
+  </style>
+  <g id="icon">
+    <polygon class="primary"   points="6,25 19,12 19,81 61,81 61,94 6,94"/>
+    <polygon class="primary"   points="42,6 94,6 81,19 42,19"/>
+    <polygon class="secondary" points="24,19 37,6 37,43 76,43 76,56 24,56"/>
+    <polygon class="secondary" points="81,43 94,43 94,75 75,94 66,94 66,81 81,66"/>
+    <polygon class="accent"    points="42,24 76,24 63,37 42,37"/>
+    <polygon class="accent"    points="24,75 37,62 75,62 62,75"/>
+    <polygon class="web"       points="83,24 94,24 94,37 70,37"/>
+  </g>
+</svg>
