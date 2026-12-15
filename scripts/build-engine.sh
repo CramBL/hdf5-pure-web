@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Build one WASM engine into public/engines/<channel>/ and record it in manifest.json.
-#   build-engine.sh release            # newest hdf5-pure 0.x from crates.io (per Cargo.lock)
-#   build-engine.sh main <path>        # hdf5-pure from a checkout of its main branch
+#   build-engine.sh release            # the hdf5-pure release pinned in Cargo.lock
+#   build-engine.sh main               # the hdf5-pure main commit pinned in Cargo.lock
+#   build-engine.sh main <path>        # hdf5-pure from a local checkout instead
 set -euo pipefail
 
 channel="${1:?usage: build-engine.sh <release|main> [hdf5-pure checkout]}"
@@ -9,33 +10,50 @@ source="${2:-}"
 out="public/engines/$channel"
 manifest="public/engines/manifest.json"
 wasm="target/wasm32-unknown-unknown/release/hdf5_pure_wasm.wasm"
+git_url="https://github.com/CramBL/hdf5-pure"
 
 cargo_args=(build -p hdf5-pure-wasm --release --target wasm32-unknown-unknown)
+metadata_args=(--format-version 1 --all-features)
 
 case "$channel" in
-  release)
-    version="$(cargo metadata --locked --format-version 1 \
-      | jq -r '.packages[] | select(.name == "hdf5-pure") | .version')"
-    sha="v$version"
-    cargo_args+=(--locked)
-    ;;
+  release) source_prefix="registry+" ;;
   main)
-    [[ -d "$source" ]] || { echo "main needs a hdf5-pure checkout" >&2; exit 1; }
-    patch="patch.crates-io.hdf5-pure.path=\"$source\""
-    sha="$(git -C "$source" rev-parse HEAD 2>/dev/null || echo local)"
-    git -C "$source" diff --quiet 2>/dev/null || sha="$sha-dirty"
-    # Patching rewrites Cargo.lock, so restore the committed one, which pins the release build.
-    cp Cargo.lock "${TMPDIR:-/tmp}/Cargo.lock.bak"
-    trap 'cp "${TMPDIR:-/tmp}/Cargo.lock.bak" Cargo.lock' EXIT
-    cargo_args+=(--config "$patch" --features next)
-    version="$(cargo metadata --format-version 1 --config "$patch" \
-      | jq -r '.packages[] | select(.name == "hdf5-pure") | .version')"
+    source_prefix="git+"
+    cargo_args+=(--no-default-features --features next)
     ;;
   *)
     echo "unknown channel '$channel'" >&2
     exit 1
     ;;
 esac
+
+if [[ -n "$source" ]]; then
+  [[ "$channel" == main ]] || { echo "only main builds from a checkout" >&2; exit 1; }
+  [[ -d "$source" ]] || { echo "no hdf5-pure checkout at $source" >&2; exit 1; }
+  patch="patch.\"$git_url\".hdf5-pure.path=\"$source\""
+  cargo_args+=(--config "$patch")
+  metadata_args+=(--config "$patch")
+  source_prefix="path"
+  sha="$(git -C "$source" rev-parse HEAD 2>/dev/null || echo local)"
+  git -C "$source" diff --quiet 2>/dev/null || sha="$sha-dirty"
+  # Patching rewrites Cargo.lock, so restore the committed one.
+  cp Cargo.lock "${TMPDIR:-/tmp}/Cargo.lock.bak"
+  trap 'cp "${TMPDIR:-/tmp}/Cargo.lock.bak" Cargo.lock' EXIT
+else
+  cargo_args+=(--locked)
+  metadata_args+=(--locked)
+fi
+
+package="$(cargo metadata "${metadata_args[@]}" \
+  | jq -c --arg prefix "$source_prefix" \
+    '.packages[] | select(.name == "hdf5-pure" and ((.source // "path") | startswith($prefix)))')"
+version="$(jq -r .version <<< "$package")"
+if [[ -z "$source" ]]; then
+  case "$channel" in
+    release) sha="v$version" ;;
+    main) sha="$(jq -r '.source | sub(".*#"; "")' <<< "$package")" ;;
+  esac
+fi
 
 cargo "${cargo_args[@]}"
 

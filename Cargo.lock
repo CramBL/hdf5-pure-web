@@ -52,7 +52,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "626d4928326b646e70f65ed36fc7cf9f206bdb68a0019ee7c6b4709da4e084c4"
 dependencies = [
  "crc32fast",
- "miniz_oxide",
+ "miniz_oxide 0.9.1",
 ]
 
 [[package]]
@@ -85,10 +85,25 @@ version = "0.48.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "70485cc6c7ae0829c1b702454c1159b887fa36324cc728b5a950cba4039ee2d6"
 dependencies = [
- "hdf5-pure-core",
- "hdf5-pure-filter",
- "hdf5-pure-format",
- "hdf5-pure-space",
+ "hdf5-pure-core 0.48.0 (registry+https://github.com/rust-lang/crates.io-index)",
+ "hdf5-pure-filter 0.48.0 (registry+https://github.com/rust-lang/crates.io-index)",
+ "hdf5-pure-format 0.48.0 (registry+https://github.com/rust-lang/crates.io-index)",
+ "hdf5-pure-space 0.48.0 (registry+https://github.com/rust-lang/crates.io-index)",
+]
+
+[[package]]
+name = "hdf5-pure"
+version = "0.48.0"
+source = "git+https://github.com/CramBL/hdf5-pure?branch=main#fbefcd286b9a7e29c3acd9d959aa0755713ea8e3"
+dependencies = [
+ "hdf5-pure-core 0.48.0 (git+https://github.com/CramBL/hdf5-pure?branch=main)",
+ "hdf5-pure-data",
+ "hdf5-pure-engine",
+ "hdf5-pure-filter 0.48.0 (git+https://github.com/CramBL/hdf5-pure?branch=main)",
+ "hdf5-pure-format 0.48.0 (git+https://github.com/CramBL/hdf5-pure?branch=main)",
+ "hdf5-pure-io",
+ "hdf5-pure-mat",
+ "hdf5-pure-metadata",
 ]
 
 [[package]]
@@ -98,13 +113,53 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2be8b744ebcbbb06399f515fd545bfda0befdc84d7aa8191403868126b02156c"
 
 [[package]]
+name = "hdf5-pure-core"
+version = "0.48.0"
+source = "git+https://github.com/CramBL/hdf5-pure?branch=main#fbefcd286b9a7e29c3acd9d959aa0755713ea8e3"
+
+[[package]]
+name = "hdf5-pure-data"
+version = "0.0.0"
+source = "git+https://github.com/CramBL/hdf5-pure?branch=main#fbefcd286b9a7e29c3acd9d959aa0755713ea8e3"
+dependencies = [
+ "hdf5-pure-core 0.48.0 (git+https://github.com/CramBL/hdf5-pure?branch=main)",
+ "hdf5-pure-filter 0.48.0 (git+https://github.com/CramBL/hdf5-pure?branch=main)",
+ "hdf5-pure-format 0.48.0 (git+https://github.com/CramBL/hdf5-pure?branch=main)",
+ "hdf5-pure-metadata",
+]
+
+[[package]]
+name = "hdf5-pure-engine"
+version = "0.0.0"
+source = "git+https://github.com/CramBL/hdf5-pure?branch=main#fbefcd286b9a7e29c3acd9d959aa0755713ea8e3"
+dependencies = [
+ "hdf5-pure-core 0.48.0 (git+https://github.com/CramBL/hdf5-pure?branch=main)",
+ "hdf5-pure-data",
+ "hdf5-pure-filter 0.48.0 (git+https://github.com/CramBL/hdf5-pure?branch=main)",
+ "hdf5-pure-format 0.48.0 (git+https://github.com/CramBL/hdf5-pure?branch=main)",
+ "hdf5-pure-fs",
+ "hdf5-pure-io",
+ "hdf5-pure-metadata",
+ "hdf5-pure-space 0.48.0 (git+https://github.com/CramBL/hdf5-pure?branch=main)",
+]
+
+[[package]]
 name = "hdf5-pure-filter"
 version = "0.48.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "356a1b586a0af9acbf57ddfde1907c83a16adb053a258d165d4632e6d4029ac5"
 dependencies = [
  "flate2",
- "hdf5-pure-core",
+ "hdf5-pure-core 0.48.0 (registry+https://github.com/rust-lang/crates.io-index)",
+]
+
+[[package]]
+name = "hdf5-pure-filter"
+version = "0.48.0"
+source = "git+https://github.com/CramBL/hdf5-pure?branch=main#fbefcd286b9a7e29c3acd9d959aa0755713ea8e3"
+dependencies = [
+ "hdf5-pure-core 0.48.0 (git+https://github.com/CramBL/hdf5-pure?branch=main)",
+ "miniz_oxide 0.8.9",
 ]
 
 [[package]]
@@ -114,7 +169,52 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "92c76b7b4f591755c8b87911f48ba5fe32014739f309ea4d599857639f662083"
 dependencies = [
  "byteorder",
- "hdf5-pure-core",
+ "hdf5-pure-core 0.48.0 (registry+https://github.com/rust-lang/crates.io-index)",
+]
+
+[[package]]
+name = "hdf5-pure-format"
+version = "0.48.0"
+source = "git+https://github.com/CramBL/hdf5-pure?branch=main#fbefcd286b9a7e29c3acd9d959aa0755713ea8e3"
+dependencies = [
+ "byteorder",
+ "hdf5-pure-core 0.48.0 (git+https://github.com/CramBL/hdf5-pure?branch=main)",
+]
+
+[[package]]
+name = "hdf5-pure-fs"
+version = "0.0.0"
+source = "git+https://github.com/CramBL/hdf5-pure?branch=main#fbefcd286b9a7e29c3acd9d959aa0755713ea8e3"
+dependencies = [
+ "hdf5-pure-core 0.48.0 (git+https://github.com/CramBL/hdf5-pure?branch=main)",
+ "hdf5-pure-io",
+]
+
+[[package]]
+name = "hdf5-pure-io"
+version = "0.0.0"
+source = "git+https://github.com/CramBL/hdf5-pure?branch=main#fbefcd286b9a7e29c3acd9d959aa0755713ea8e3"
+dependencies = [
+ "hdf5-pure-core 0.48.0 (git+https://github.com/CramBL/hdf5-pure?branch=main)",
+]
+
+[[package]]
+name = "hdf5-pure-mat"
+version = "0.0.0"
+source = "git+https://github.com/CramBL/hdf5-pure?branch=main#fbefcd286b9a7e29c3acd9d959aa0755713ea8e3"
+dependencies = [
+ "hdf5-pure-core 0.48.0 (git+https://github.com/CramBL/hdf5-pure?branch=main)",
+ "hdf5-pure-engine",
+]
+
+[[package]]
+name = "hdf5-pure-metadata"
+version = "0.0.0"
+source = "git+https://github.com/CramBL/hdf5-pure?branch=main#fbefcd286b9a7e29c3acd9d959aa0755713ea8e3"
+dependencies = [
+ "hdf5-pure-core 0.48.0 (git+https://github.com/CramBL/hdf5-pure?branch=main)",
+ "hdf5-pure-filter 0.48.0 (git+https://github.com/CramBL/hdf5-pure?branch=main)",
+ "hdf5-pure-format 0.48.0 (git+https://github.com/CramBL/hdf5-pure?branch=main)",
 ]
 
 [[package]]
@@ -123,7 +223,15 @@ version = "0.48.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "72ecfd5315cd3f684fb3714353b8e4c0fa7ac0d97b098f00c8622733f5e5f643"
 dependencies = [
- "hdf5-pure-core",
+ "hdf5-pure-core 0.48.0 (registry+https://github.com/rust-lang/crates.io-index)",
+]
+
+[[package]]
+name = "hdf5-pure-space"
+version = "0.48.0"
+source = "git+https://github.com/CramBL/hdf5-pure?branch=main#fbefcd286b9a7e29c3acd9d959aa0755713ea8e3"
+dependencies = [
+ "hdf5-pure-core 0.48.0 (git+https://github.com/CramBL/hdf5-pure?branch=main)",
 ]
 
 [[package]]
@@ -131,7 +239,8 @@ name = "hdf5-pure-wasm"
 version = "0.1.0"
 dependencies = [
  "console_error_panic_hook",
- "hdf5-pure",
+ "hdf5-pure 0.48.0 (registry+https://github.com/rust-lang/crates.io-index)",
+ "hdf5-pure 0.48.0 (git+https://github.com/CramBL/hdf5-pure?branch=main)",
  "js-sys",
  "sample-file",
  "serde",
@@ -149,6 +258,15 @@ dependencies = [
  "cfg-if",
  "futures-util",
  "wasm-bindgen",
+]
+
+[[package]]
+name = "miniz_oxide"
+version = "0.8.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1fa76a2c86f704bdb222d66965fb3d63269ce38518b83cb0575fca855ebb6316"
+dependencies = [
+ "adler2",
 ]
 
 [[package]]
@@ -195,7 +313,7 @@ checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
 name = "sample-file"
 version = "0.1.0"
 dependencies = [
- "hdf5-pure",
+ "hdf5-pure 0.48.0 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
 
 [[package]]
