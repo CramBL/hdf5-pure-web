@@ -7,9 +7,11 @@ import { useDropzone } from 'react-dropzone';
 import {
   CHANNELS,
   engineLabel,
+  fetchCommitsBehind,
   fetchEngineManifest,
   getEngineBaseUrl,
   type EngineChannel,
+  type EngineMeta,
   type EngineManifest,
 } from './engines';
 import { Hdf5PureProvider } from './provider/Hdf5PureProvider';
@@ -22,12 +24,14 @@ export function App() {
   const [channel, setChannel] = useState<EngineChannel>('release');
   const [manifest, setManifest] = useState<EngineManifest>({});
   const [error, setError] = useState<string>();
+  const [mainBehind, setMainBehind] = useState<number>();
 
   useEffect(() => {
     fetchEngineManifest()
       .then((m) => {
         setManifest(m);
         if (!m.release && m.main) setChannel('main');
+        if (m.main) void fetchCommitsBehind(m.main.sha).then(setMainBehind);
       })
       .catch((err: unknown) => setError(`No WASM engines found: ${String(err)}`));
   }, []);
@@ -50,6 +54,8 @@ export function App() {
   }
 
   const engine = manifest[channel];
+  const label = (meta: EngineMeta) =>
+    engineLabel(meta, meta.channel === 'main' ? mainBehind : undefined);
 
   return (
     <div className="app">
@@ -63,7 +69,7 @@ export function App() {
               const meta = manifest[ch];
               return (
                 <option key={ch} value={ch} disabled={!meta}>
-                  {meta ? engineLabel(meta) : `${ch} (not built)`}
+                  {meta ? label(meta) : `${ch} (not built)`}
                 </option>
               );
             })}
@@ -103,7 +109,7 @@ export function App() {
             file={file}
             engineBaseUrl={getEngineBaseUrl(channel)}
           >
-            <H5WebApp getFeedbackURL={feedbackUrl(engineLabel(engine))} />
+            <H5WebApp getFeedbackURL={feedbackUrl(label(engine))} />
           </Hdf5PureProvider>
         ) : (
           <div className="dropzone" data-active={isDragActive}>

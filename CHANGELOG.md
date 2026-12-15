@@ -4,6 +4,7 @@ Entries go under the date they land on `trunk`, newest first.
 
 ## 2026-12-15
 
+- Show how many commits the main engine is behind hdf5-pure main
 - Fail the deploy when the main engine doesn't build
 
 ## 2026-12-07
