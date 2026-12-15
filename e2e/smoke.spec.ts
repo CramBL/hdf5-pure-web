@@ -16,6 +16,13 @@ const ENTITIES = [
   'complex',
 ];
 
+// Stubs the viewer's commits-behind request to GitHub, which CI runners get rate-limited on.
+test.beforeEach(async ({ page }) => {
+  await page.route('https://api.github.com/**', (route) =>
+    route.fulfill({ json: { ahead_by: 3 } }),
+  );
+});
+
 function collectErrors(page: Page): string[] {
   const errors: string[] = [];
   page.on('pageerror', (err) => errors.push(err.message));
@@ -67,4 +74,10 @@ test('switching engines keeps the file open', async ({ page }) => {
     await expect(page.getByText(/error/i)).toHaveCount(0);
   }
   expect(errors).toEqual([]);
+});
+
+test('the main engine shows how many commits it is behind', async ({ page }) => {
+  await page.goto('/');
+  const main = page.getByRole('option', { name: /^main @ [0-9a-f]{7} \(3 commits behind\)$/ });
+  await expect(main).toBeAttached();
 });
