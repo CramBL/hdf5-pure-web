@@ -4,6 +4,7 @@ Entries go under the date they land on `trunk`, newest first.
 
 ## 2026-12-15
 
+- Deploy only the hdf5-pure versions pinned in Cargo.lock, updated by pull requests that merge once CI passes
 - Show how many commits the main engine is behind hdf5-pure main
 - Fail the deploy when the main engine doesn't build
 

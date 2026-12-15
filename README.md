@@ -74,6 +74,12 @@ release.
 main. CI builds and tests exactly those, and its `deploy` job publishes the site to GitHub Pages
 after every green run on `trunk`. A failed run leaves the last good site in place.
 
+`.github/workflows/update-hdf5-pure.yml` runs on the `hdf5-pure-push` and `hdf5-pure-release`
+dispatches that `hdf5-pure` sends, and daily. It runs `just update-hdf5-pure` and opens a pull
+request from a GitHub App, which merges itself once `ci-ci-guard` passes. A pull request that stays
+red means `hdf5-pure` main broke the engine and `compat.rs` needs to catch up. The App's Client ID
+and private key live in the `BOT_CLIENT_ID` variable and the `BOT_PRIVATE_KEY` secret.
+
 ## License
 
 Licensed under either of [Apache License, Version 2.0](LICENSE-APACHE) or [MIT license](LICENSE-MIT)
