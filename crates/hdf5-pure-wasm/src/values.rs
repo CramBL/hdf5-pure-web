@@ -1,9 +1,7 @@
 //! Reading dataset and attribute values into a JS-agnostic form.
 
 use crate::compat;
-use hdf5_pure::{
-    AttrValue, DType as RawDType, Dataset, Datatype, DatatypeByteOrder, StringPadding,
-};
+use hdf5_pure::{AttrValue, Dataset, Datatype, DatatypeByteOrder, StringPadding};
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Value {
@@ -33,47 +31,53 @@ pub enum Data {
 
 pub fn read(ds: &Dataset, start: &[u64], count: &[u64]) -> Result<Data, String> {
     let e = |e: hdf5_pure::Error| e.to_string();
-    Ok(match ds.dtype().map_err(e)? {
-        RawDType::F32 => Data::F32(ds.read_f32_region(start, count).map_err(e)?),
-        RawDType::F64 => Data::F64(ds.read_f64_region(start, count).map_err(e)?),
-        RawDType::I8 => Data::I8(ds.read_i8_region(start, count).map_err(e)?),
-        RawDType::I16 => Data::I16(ds.read_i16_region(start, count).map_err(e)?),
-        RawDType::I32 => Data::I32(ds.read_i32_region(start, count).map_err(e)?),
-        RawDType::I64 => Data::I64(ds.read_i64_region(start, count).map_err(e)?),
-        RawDType::U8 => Data::U8(ds.read_u8_region(start, count).map_err(e)?),
-        RawDType::U16 => Data::U16(ds.read_u16_region(start, count).map_err(e)?),
-        RawDType::U32 => Data::U32(ds.read_u32_region(start, count).map_err(e)?),
-        RawDType::U64 => Data::U64(ds.read_u64_region(start, count).map_err(e)?),
-        RawDType::Enum(_) => read_enum(ds, start, count)?,
-        RawDType::String | RawDType::VariableLengthString => Data::Values(
+    let dt = ds.datatype().map_err(e)?;
+    if let Some(kind) = compat::numeric_kind(&dt) {
+        use compat::NumericKind as K;
+        return Ok(match kind {
+            K::F32 => Data::F32(ds.read_f32_region(start, count).map_err(e)?),
+            K::F64 => Data::F64(ds.read_f64_region(start, count).map_err(e)?),
+            K::I8 => Data::I8(ds.read_i8_region(start, count).map_err(e)?),
+            K::I16 => Data::I16(ds.read_i16_region(start, count).map_err(e)?),
+            K::I32 => Data::I32(ds.read_i32_region(start, count).map_err(e)?),
+            K::I64 => Data::I64(ds.read_i64_region(start, count).map_err(e)?),
+            K::U8 => Data::U8(ds.read_u8_region(start, count).map_err(e)?),
+            K::U16 => Data::U16(ds.read_u16_region(start, count).map_err(e)?),
+            K::U32 => Data::U32(ds.read_u32_region(start, count).map_err(e)?),
+            K::U64 => Data::U64(ds.read_u64_region(start, count).map_err(e)?),
+        });
+    }
+    if compat::enum_parts(&dt).is_some() {
+        return read_enum(ds, &dt, start, count);
+    }
+    if compat::string_parts(&dt).is_some() || compat::vlen_string_parts(&dt).is_some() {
+        return Ok(Data::Values(
             ds.read_string_region(start, count)
                 .map_err(e)?
                 .into_iter()
                 .map(Value::Str)
                 .collect(),
-        ),
-        _ => {
-            let dt = ds.datatype().map_err(e)?;
-            if contains_vlen(&dt) {
-                return Err(
-                    "Reading variable-length data inside this datatype is not supported yet".into(),
-                );
-            }
-            let size = compat::type_size(&dt);
-            if size == 0 {
-                return Err("Datatype has zero size".into());
-            }
-            let raw = ds.read_raw_region(start, count).map_err(e)?;
-            Data::Values(raw.chunks_exact(size).map(|b| decode(&dt, b)).collect())
-        }
-    })
+        ));
+    }
+    if contains_vlen(&dt) {
+        return Err(
+            "Reading variable-length data inside this datatype is not supported yet".into(),
+        );
+    }
+    let size = compat::type_size(&dt);
+    if size == 0 {
+        return Err("Datatype has zero size".into());
+    }
+    let raw = ds.read_raw_region(start, count).map_err(e)?;
+    Ok(Data::Values(
+        raw.chunks_exact(size).map(|b| decode(&dt, b)).collect(),
+    ))
 }
 
 /// Reads an enumeration through the typed reader of its integer base type.
-fn read_enum(ds: &Dataset, start: &[u64], count: &[u64]) -> Result<Data, String> {
+fn read_enum(ds: &Dataset, dt: &Datatype, start: &[u64], count: &[u64]) -> Result<Data, String> {
     let e = |e: hdf5_pure::Error| e.to_string();
-    let dt = ds.datatype().map_err(e)?;
-    let Some((Datatype::FixedPoint(base), _)) = compat::enum_parts(&dt) else {
+    let Some((Datatype::FixedPoint(base), _)) = compat::enum_parts(dt) else {
         return Err("enumeration without an integer base type".into());
     };
     Ok(match (base.size().get(), base.layout().signed()) {

@@ -2,6 +2,7 @@
 
 use hdf5_pure::{AttrValue, Dataset, Datatype, File, Group};
 
+use crate::compat;
 use crate::model::{Attribute, Entity, Shape, dtype_of, filter_of};
 use crate::slice::parse_selection;
 use crate::values::{self, Data, Value};
@@ -120,7 +121,7 @@ fn describe(path: &str, node: Node, with_children: bool) -> Result<Entity, Strin
                 .filter_pipeline()
                 .unwrap_or_default()
                 .iter()
-                .map(|f| filter_of(f.id(), f.name()))
+                .map(|f| filter_of(f.id(), compat::filter_recorded_name(f)))
                 .collect(),
             name,
             path: path.to_string(),
