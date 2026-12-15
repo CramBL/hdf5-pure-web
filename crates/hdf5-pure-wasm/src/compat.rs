@@ -1,38 +1,169 @@
 //! API differences between the newest hdf5-pure release and its `main` branch.
-//! The `next` feature selects `main`. Delete the release arm once a release catches up.
+//! The `next` feature selects `main`. Delete the release arms once a release catches up.
 
-use hdf5_pure::Datatype;
+use hdf5_pure::{CharacterSet, Datatype, StringPadding};
 
 /// An enumeration's base integer type and its `(name, raw value)` members.
 pub type EnumParts<'a> = (&'a Datatype, Vec<(String, &'a [u8])>);
 
+/// A fixed-length string's size in bytes, padding and character set.
+pub type StringParts = (u32, StringPadding, CharacterSet);
+
+/// A compound member's name, byte offset and datatype.
+pub type Member<'a> = (String, u64, &'a Datatype);
+
 #[cfg(not(feature = "next"))]
-pub fn enum_parts(dt: &Datatype) -> Option<EnumParts<'_>> {
-    let Datatype::Enumeration {
-        base_type, members, ..
-    } = dt
-    else {
-        return None;
-    };
-    let members = members
-        .iter()
-        .map(|m| (m.name.clone(), m.value.as_slice()))
-        .collect();
-    Some((base_type, members))
+mod imp {
+    use super::*;
+    use hdf5_pure::VariableLengthType;
+
+    pub fn enum_parts(dt: &Datatype) -> Option<EnumParts<'_>> {
+        let Datatype::Enumeration {
+            base_type, members, ..
+        } = dt
+        else {
+            return None;
+        };
+        let members = members
+            .iter()
+            .map(|m| (m.name.clone(), m.value.as_slice()))
+            .collect();
+        Some((base_type, members))
+    }
+
+    pub fn string_parts(dt: &Datatype) -> Option<StringParts> {
+        let Datatype::String {
+            size,
+            padding,
+            charset,
+        } = dt
+        else {
+            return None;
+        };
+        Some((*size, padding.clone(), charset.clone()))
+    }
+
+    pub fn vlen_string_parts(dt: &Datatype) -> Option<(StringPadding, CharacterSet)> {
+        let Datatype::VariableLength(VariableLengthType::String(s)) = dt else {
+            return None;
+        };
+        Some((s.padding().clone(), s.charset().clone()))
+    }
+
+    pub fn vlen_element(dt: &Datatype) -> Option<&Datatype> {
+        let Datatype::VariableLength(VariableLengthType::Sequence { element_type }) = dt else {
+            return None;
+        };
+        Some(element_type)
+    }
+
+    pub fn compound_members(dt: &Datatype) -> Option<Vec<Member<'_>>> {
+        let Datatype::Compound { members, .. } = dt else {
+            return None;
+        };
+        Some(
+            members
+                .iter()
+                .map(|m| (m.name.clone(), m.byte_offset, &m.datatype))
+                .collect(),
+        )
+    }
+
+    pub fn array_parts(dt: &Datatype) -> Option<(&Datatype, &[u32])> {
+        let Datatype::Array {
+            base_type,
+            dimensions,
+        } = dt
+        else {
+            return None;
+        };
+        Some((base_type, dimensions))
+    }
+
+    pub fn opaque_tag(dt: &Datatype) -> Option<&[u8]> {
+        let Datatype::Opaque { tag, .. } = dt else {
+            return None;
+        };
+        Some(tag)
+    }
+
+    pub fn type_size(dt: &Datatype) -> usize {
+        dt.type_size() as usize
+    }
 }
 
 #[cfg(feature = "next")]
-pub fn enum_parts(dt: &Datatype) -> Option<EnumParts<'_>> {
-    let Datatype::Enumeration(e) = dt else {
-        return None;
-    };
-    let members = e
-        .members()
-        .iter()
-        .map(|m| {
-            let name = String::from_utf8_lossy(m.name.as_bytes()).into_owned();
-            (name, m.value.as_slice())
-        })
-        .collect();
-    Some((e.base_type(), members))
+mod imp {
+    use super::*;
+    use hdf5_pure::VariableLengthType;
+
+    fn lossy(bytes: &[u8]) -> String {
+        String::from_utf8_lossy(bytes).into_owned()
+    }
+
+    pub fn enum_parts(dt: &Datatype) -> Option<EnumParts<'_>> {
+        let Datatype::Enumeration(e) = dt else {
+            return None;
+        };
+        let members = e
+            .members()
+            .iter()
+            .map(|m| (lossy(m.name().as_bytes()), m.value()))
+            .collect();
+        Some((e.base_type(), members))
+    }
+
+    pub fn string_parts(dt: &Datatype) -> Option<StringParts> {
+        let Datatype::String(s) = dt else {
+            return None;
+        };
+        Some((s.size().get(), s.padding(), s.charset()))
+    }
+
+    pub fn vlen_string_parts(dt: &Datatype) -> Option<(StringPadding, CharacterSet)> {
+        let Datatype::VariableLength(VariableLengthType::String(s)) = dt else {
+            return None;
+        };
+        Some((s.padding(), s.charset()))
+    }
+
+    pub fn vlen_element(dt: &Datatype) -> Option<&Datatype> {
+        let Datatype::VariableLength(VariableLengthType::Sequence(s)) = dt else {
+            return None;
+        };
+        Some(s.element_type())
+    }
+
+    pub fn compound_members(dt: &Datatype) -> Option<Vec<Member<'_>>> {
+        let Datatype::Compound(c) = dt else {
+            return None;
+        };
+        Some(
+            c.members()
+                .iter()
+                .map(|m| (lossy(m.name().as_bytes()), m.byte_offset(), m.datatype()))
+                .collect(),
+        )
+    }
+
+    pub fn array_parts(dt: &Datatype) -> Option<(&Datatype, &[u32])> {
+        let Datatype::Array(a) = dt else {
+            return None;
+        };
+        Some((a.base_type(), a.dimensions()))
+    }
+
+    pub fn opaque_tag(dt: &Datatype) -> Option<&[u8]> {
+        let Datatype::Opaque(o) = dt else {
+            return None;
+        };
+        Some(o.tag())
+    }
+
+    /// Zero for variable-length types, which have no fixed element size.
+    pub fn type_size(dt: &Datatype) -> usize {
+        dt.fixed_size().map_or(0, |n| n.get() as usize)
+    }
 }
+
+pub use imp::*;

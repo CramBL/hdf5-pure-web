@@ -2,6 +2,10 @@
 
 Entries go under the date they land on `trunk`, newest first.
 
+## 2026-12-15
+
+- Fail the deploy when the main engine doesn't build
+
 ## 2026-12-07
 
 - Browse and plot local HDF5 files in the browser with hdf5-pure compiled to WebAssembly

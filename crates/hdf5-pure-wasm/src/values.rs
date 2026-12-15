@@ -1,5 +1,6 @@
 //! Reading dataset and attribute values into a JS-agnostic form.
 
+use crate::compat;
 use hdf5_pure::{
     AttrValue, DType as RawDType, Dataset, Datatype, DatatypeByteOrder, StringPadding,
 };
@@ -58,7 +59,7 @@ pub fn read(ds: &Dataset, start: &[u64], count: &[u64]) -> Result<Data, String> 
                     "Reading variable-length data inside this datatype is not supported yet".into(),
                 );
             }
-            let size = dt.type_size() as usize;
+            let size = compat::type_size(&dt);
             if size == 0 {
                 return Err("Datatype has zero size".into());
             }
@@ -72,7 +73,7 @@ pub fn read(ds: &Dataset, start: &[u64], count: &[u64]) -> Result<Data, String> 
 fn read_enum(ds: &Dataset, start: &[u64], count: &[u64]) -> Result<Data, String> {
     let e = |e: hdf5_pure::Error| e.to_string();
     let dt = ds.datatype().map_err(e)?;
-    let Some((Datatype::FixedPoint(base), _)) = crate::compat::enum_parts(&dt) else {
+    let Some((Datatype::FixedPoint(base), _)) = compat::enum_parts(&dt) else {
         return Err("enumeration without an integer base type".into());
     };
     Ok(match (base.size().get(), base.layout().signed()) {
@@ -144,8 +145,29 @@ pub fn attr_value(v: &AttrValue) -> (Value, bool) {
 
 /// Decode one element of a fixed-size datatype from its raw bytes.
 pub fn decode(dt: &Datatype, b: &[u8]) -> Value {
-    if let Some((base_type, _)) = crate::compat::enum_parts(dt) {
+    if let Some((base_type, _)) = compat::enum_parts(dt) {
         return decode(base_type, b);
+    }
+    if let Some((_, padding, _)) = compat::string_parts(dt) {
+        return Value::Str(fixed_string(b, &padding));
+    }
+    if let Some(members) = compat::compound_members(dt) {
+        return Value::List(
+            members
+                .into_iter()
+                .map(|(_, offset, dt)| {
+                    let start = offset as usize;
+                    b.get(start..start + compat::type_size(dt))
+                        .map_or(Value::Null, |s| decode(dt, s))
+                })
+                .collect(),
+        );
+    }
+    if let Some((base, _)) = compat::array_parts(dt) {
+        return match compat::type_size(base) {
+            0 => Value::Null,
+            n => Value::List(b.chunks_exact(n).map(|c| decode(base, c)).collect()),
+        };
     }
     match dt {
         Datatype::FixedPoint(t) => {
@@ -171,22 +193,6 @@ pub fn decode(dt: &Datatype, b: &[u8]) -> Value {
                 _ => Value::Null,
             }
         }
-        Datatype::String { padding, .. } => Value::Str(fixed_string(b, padding)),
-        Datatype::Compound { members, .. } => Value::List(
-            members
-                .iter()
-                .map(|m| {
-                    let start = m.byte_offset as usize;
-                    let end = start + m.datatype.type_size() as usize;
-                    b.get(start..end)
-                        .map_or(Value::Null, |s| decode(&m.datatype, s))
-                })
-                .collect(),
-        ),
-        Datatype::Array { base_type, .. } => match base_type.type_size() as usize {
-            0 => Value::Null,
-            n => Value::List(b.chunks_exact(n).map(|c| decode(base_type, c)).collect()),
-        },
         _ => Value::Null,
     }
 }
@@ -205,12 +211,13 @@ pub fn decode_int(dt: &Datatype, b: &[u8]) -> Option<i64> {
 }
 
 fn contains_vlen(dt: &Datatype) -> bool {
-    match dt {
-        Datatype::VariableLength(_) => true,
-        Datatype::Compound { members, .. } => members.iter().any(|m| contains_vlen(&m.datatype)),
-        Datatype::Array { base_type, .. } => contains_vlen(base_type),
-        _ => false,
+    if let Some(members) = compat::compound_members(dt) {
+        return members.into_iter().any(|(_, _, dt)| contains_vlen(dt));
     }
+    if let Some((base, _)) = compat::array_parts(dt) {
+        return contains_vlen(base);
+    }
+    matches!(dt, Datatype::VariableLength(_))
 }
 
 fn uint(b: &[u8], order: DatatypeByteOrder) -> Option<u64> {
