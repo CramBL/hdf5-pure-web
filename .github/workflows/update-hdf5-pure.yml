@@ -1,0 +1,78 @@
+name: Update hdf5-pure
+
+# Opens a pull request moving the hdf5-pure pins in Cargo.lock, which merges itself once CI passes.
+on:
+  # Sent by hdf5-pure on pushes to main and after each release.
+  repository_dispatch:
+    types: [hdf5-pure-push, hdf5-pure-release]
+  # Catches a missed dispatch.
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: update-hdf5-pure
+  cancel-in-progress: false
+
+jobs:
+  update:
+    name: update
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+
+    steps:
+      # The bot's pushes start CI, which pushes made with GITHUB_TOKEN don't.
+      - name: Create a bot token
+        id: token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.BOT_CLIENT_ID }}
+          private-key: ${{ secrets.BOT_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install tools
+        uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
+        with:
+          tool: just@1.59.0
+
+      - run: just update-hdf5-pure
+
+      - name: Open or update the pull request
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          BOT: ${{ steps.token.outputs.app-slug }}[bot]
+          REPO: ${{ github.repository }}
+          BRANCH: bot/update-hdf5-pure
+        run: |
+          if git diff --quiet Cargo.lock; then
+            echo "Cargo.lock already pins the newest hdf5-pure"
+            exit 0
+          fi
+          read -r release main < <(just x cargo metadata --locked --format-version 1 --all-features | jq -rj '
+            [.packages[] | select(.name == "hdf5-pure")]
+            | (.[] | select(.source | startswith("registry+")) | .version + " "),
+              (.[] | select(.source | startswith("git+")) | .source | sub(".*#"; "") | .[0:7] + "\n")')
+          title="Update hdf5-pure to $release and main to $main"
+
+          id="$(gh api "/users/$BOT" --jq .id)"
+          git -c user.name="$BOT" -c user.email="$id+$BOT@users.noreply.github.com" \
+            commit --quiet --all --message "$title"
+          git push --force "https://x-access-token:$GH_TOKEN@github.com/$REPO" "HEAD:refs/heads/$BRANCH"
+
+          if [[ "$(gh pr view "$BRANCH" --repo "$REPO" --json state --jq .state 2>/dev/null)" == OPEN ]]; then
+            gh pr edit "$BRANCH" --repo "$REPO" --title "$title"
+          else
+            gh pr create --repo "$REPO" --head "$BRANCH" --base trunk --title "$title" \
+              --body "Moves the hdf5-pure pins in \`Cargo.lock\`. Merges itself once CI passes."
+          fi
+          gh pr merge "$BRANCH" --repo "$REPO" --auto --squash
