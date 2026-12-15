@@ -76,23 +76,3 @@ zizmor:
 
 fmt: image
     {{ run }} cargo fmt --all
-
-# Bump the version everywhere: just bump <major|minor|patch>
-bump level:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    current="$(sed -nE 's/^version = "(.*)"/\1/p' Cargo.toml | head -1)"
-    IFS=. read -r major minor patch <<< "$current"
-    case "{{ level }}" in
-      major) next="$((major + 1)).0.0" ;;
-      minor) next="$major.$((minor + 1)).0" ;;
-      patch) next="$major.$minor.$((patch + 1))" ;;
-      *) echo "usage: just bump <major|minor|patch>" >&2; exit 1 ;;
-    esac
-    sed -i -E "0,/^version = \".*\"/s//version = \"$next\"/" Cargo.toml
-    sed -i -E "0,/\"version\": \".*\"/s//\"version\": \"$next\"/" package.json
-    sed -i -E "s/^## Unreleased$/## Unreleased\n\n## $next - $(date -u +%F)/" CHANGELOG.md
-    for name in $(sed -nE 's/^name = "(.*)"/\1/p' crates/*/Cargo.toml); do
-      sed -i -E "/^name = \"$name\"$/{n;s/^version = \".*\"/version = \"$next\"/}" Cargo.lock
-    done
-    echo "$current -> $next"
