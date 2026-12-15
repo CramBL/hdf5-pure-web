@@ -1,7 +1,5 @@
 //! Navigation of an open file into H5Web entities, independent of JS.
 
-use std::collections::HashMap;
-
 use hdf5_pure::{AttrValue, Dataset, Datatype, File, Group};
 
 use crate::model::{Attribute, Entity, Shape, dtype_of, filter_of};
@@ -170,10 +168,15 @@ fn children(path: &str, group: &Group) -> Result<Vec<Entity>, String> {
         .collect())
 }
 
-type AttrResult<T> = Result<HashMap<String, T>, hdf5_pure::Error>;
+type AttrResult<M> = Result<M, hdf5_pure::Error>;
 
-fn attributes(types: AttrResult<Datatype>, values: AttrResult<AttrValue>) -> Vec<Attribute> {
-    let values = values.unwrap_or_default();
+/// Generic over the map type: the release returns a `HashMap`, main a `BTreeMap`.
+fn attributes<T, V>(types: AttrResult<T>, values: AttrResult<V>) -> Vec<Attribute>
+where
+    T: IntoIterator<Item = (String, Datatype)> + Default,
+    V: IntoIterator<Item = (String, AttrValue)> + Default,
+{
+    let values: std::collections::HashMap<_, _> = values.unwrap_or_default().into_iter().collect();
     let mut out: Vec<_> = types
         .unwrap_or_default()
         .into_iter()

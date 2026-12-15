@@ -2,6 +2,7 @@
 //!
 //! Compound fields and enum mappings go out as `[key, value]` pairs: the worker turns them into a `Map` and an object.
 
+use crate::compat;
 use hdf5_pure::{CharacterSet, Datatype, DatatypeByteOrder, FilterId, StringPadding};
 use serde::Serialize;
 
@@ -127,7 +128,7 @@ pub enum DType {
 }
 
 pub fn dtype_of(dt: &Datatype) -> DType {
-    if let Some((base_type, members)) = crate::compat::enum_parts(dt) {
+    if let Some((base_type, members)) = compat::enum_parts(dt) {
         let mapping: Vec<(i64, String)> = members
             .into_iter()
             .filter_map(|(name, raw)| Some((crate::values::decode_int(base_type, raw)?, name)))
@@ -137,6 +138,45 @@ pub fn dtype_of(dt: &Datatype) -> DType {
             DType::Bool { base }
         } else {
             DType::Enum { base, mapping }
+        };
+    }
+    if let Some((size, padding, charset)) = compat::string_parts(dt) {
+        return DType::String {
+            char_set: char_set(&charset),
+            str_pad: str_pad(&padding),
+            length: Some(size),
+        };
+    }
+    if let Some((padding, charset)) = compat::vlen_string_parts(dt) {
+        return DType::String {
+            char_set: char_set(&charset),
+            str_pad: str_pad(&padding),
+            length: None,
+        };
+    }
+    if let Some(element) = compat::vlen_element(dt) {
+        return DType::VLen {
+            base: Box::new(dtype_of(element)),
+        };
+    }
+    if let Some(members) = compat::compound_members(dt) {
+        let fields: Vec<(String, DType)> = members
+            .into_iter()
+            .map(|(name, _, dt)| (name, dtype_of(dt)))
+            .collect();
+        return complex_from_fields(&fields).unwrap_or(DType::Compound { fields });
+    }
+    if let Some((base, dims)) = compat::array_parts(dt) {
+        return DType::Array {
+            base: Box::new(dtype_of(base)),
+            dims: dims.to_vec(),
+        };
+    }
+    if let Some(tag) = compat::opaque_tag(dt) {
+        return DType::Opaque {
+            tag: String::from_utf8_lossy(tag)
+                .trim_end_matches('\0')
+                .to_string(),
         };
     }
     match dt {
@@ -156,47 +196,9 @@ pub fn dtype_of(dt: &Datatype) -> DType {
                 imag_type: Box::new(part),
             }
         }
-        Datatype::String {
-            size,
-            padding,
-            charset,
-        } => DType::String {
-            char_set: char_set(charset),
-            str_pad: str_pad(padding),
-            length: Some(*size),
-        },
-        Datatype::VariableLength(vl) => match vl {
-            hdf5_pure::VariableLengthType::String(s) => DType::String {
-                char_set: char_set(s.charset()),
-                str_pad: str_pad(s.padding()),
-                length: None,
-            },
-            hdf5_pure::VariableLengthType::Sequence { element_type } => DType::VLen {
-                base: Box::new(dtype_of(element_type)),
-            },
-        },
-        Datatype::Compound { members, .. } => {
-            let fields: Vec<(String, DType)> = members
-                .iter()
-                .map(|m| (member_name(m.name.as_bytes()), dtype_of(&m.datatype)))
-                .collect();
-            complex_from_fields(&fields).unwrap_or(DType::Compound { fields })
-        }
-        Datatype::Array {
-            base_type,
-            dimensions,
-        } => DType::Array {
-            base: Box::new(dtype_of(base_type)),
-            dims: dimensions.clone(),
-        },
         Datatype::Time(_) => DType::Time,
         Datatype::BitField(t) => DType::Bitfield {
             endianness: endianness(t.byte_order()),
-        },
-        Datatype::Opaque { tag, .. } => DType::Opaque {
-            tag: String::from_utf8_lossy(tag)
-                .trim_end_matches('\0')
-                .to_string(),
         },
         Datatype::Reference { .. } => DType::Reference,
         _ => DType::Unknown,
@@ -244,10 +246,6 @@ pub fn filter_of(id: FilterId, recorded_name: Option<&str>) -> Filter {
         id: id.get(),
         name: name.to_string(),
     }
-}
-
-fn member_name(bytes: &[u8]) -> String {
-    String::from_utf8_lossy(bytes).into_owned()
 }
 
 fn endianness(order: DatatypeByteOrder) -> Option<&'static str> {
