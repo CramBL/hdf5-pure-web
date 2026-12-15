@@ -52,6 +52,9 @@ engine-local: image
 update-hdf5-pure: image
     {{ run }} cargo update -p https://github.com/rust-lang/crates.io-index#hdf5-pure -p https://github.com/CramBL/hdf5-pure#hdf5-pure
 
+# Everything CI checks, in order
+ci: install check test engines sample e2e
+
 # Generate public/samples/sample.h5, the viewer's "Try a sample file"
 sample: image
     {{ run }} cargo run -q --release --locked -p sample-file -- public/samples/sample.h5

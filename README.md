@@ -34,6 +34,7 @@ just dev              # serve on http://localhost:5173
 
 | Recipe | What it does |
 |--------|--------------|
+| `just ci` | Run everything CI runs, in the same order |
 | `just check` | Check formatting, run clippy (native and wasm32) and type-check the TypeScript |
 | `just test` | Run the Rust tests |
 | `just e2e` | Run the Playwright tests against the production build |
@@ -69,10 +70,9 @@ release.
 
 ## Deployment
 
-`.github/workflows/deploy.yml` builds both engines on every push to `trunk` and publishes the site
-to GitHub Pages. `Cargo.lock` pins both `hdf5-pure` versions: the crates.io release and a commit on
-main. If either engine fails to build, the deploy fails and Pages keeps the last good site. A
-`repository_dispatch` of type `hdf5-pure-push` or `hdf5-pure-release` also starts a deploy.
+`Cargo.lock` pins both `hdf5-pure` versions the site ships: the crates.io release and a commit on
+main. CI builds and tests exactly those, and its `deploy` job publishes the site to GitHub Pages
+after every green run on `trunk`. A failed run leaves the last good site in place.
 
 ## License
 

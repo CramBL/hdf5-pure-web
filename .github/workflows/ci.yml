@@ -4,12 +4,15 @@ on:
   pull_request:
   push:
     branches: [trunk]
+  # Redeploys trunk.
+  workflow_dispatch:
 
 permissions: {}
 
+# Trunk runs deploy, so only pull request runs cancel each other.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
@@ -40,13 +43,7 @@ jobs:
           key: cargo-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
           restore-keys: cargo-
 
-      - run: just install
-      - run: just check
-      - run: just test
-      - run: just engine-release
-      - run: just engine-main
-      - run: just sample
-      - run: just e2e
+      - run: just ci
 
       - name: Upload Playwright traces
         if: failure()
@@ -54,6 +51,18 @@ jobs:
         with:
           name: playwright-traces
           path: test-results/
+
+      - name: Build site for the Pages path
+        if: github.ref == 'refs/heads/trunk'
+        env:
+          REPO_NAME: ${{ github.event.repository.name }}
+        run: just x env VITE_BASE_PATH="/$REPO_NAME/" pnpm build
+
+      - name: Upload site
+        if: github.ref == 'refs/heads/trunk'
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: dist
 
   hygiene:
     name: hygiene / ubuntu-24.04
@@ -124,3 +133,37 @@ jobs:
           else
             echo "No $BASE: the first commit has nothing to diff against"
           fi
+
+  ci-ci-guard:
+    name: ci-ci-guard
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: [build, hygiene, prose]
+    permissions:
+      contents: none
+    if: always()
+    steps:
+      - name: Fail if any dependency failed
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
+
+  deploy:
+    name: deploy
+    needs: ci-ci-guard
+    if: github.ref == 'refs/heads/trunk'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
