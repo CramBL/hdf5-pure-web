@@ -94,7 +94,7 @@ dependencies = [
 [[package]]
 name = "hdf5-pure"
 version = "0.48.0"
-source = "git+https://github.com/CramBL/hdf5-pure?branch=main#fbefcd286b9a7e29c3acd9d959aa0755713ea8e3"
+source = "git+https://github.com/CramBL/hdf5-pure?branch=main#7f0d776458e2a0eab1c23e75be08946ffa134ef4"
 dependencies = [
  "hdf5-pure-core 0.48.0 (git+https://github.com/CramBL/hdf5-pure?branch=main)",
  "hdf5-pure-data",
@@ -115,12 +115,12 @@ checksum = "2be8b744ebcbbb06399f515fd545bfda0befdc84d7aa8191403868126b02156c"
 [[package]]
 name = "hdf5-pure-core"
 version = "0.48.0"
-source = "git+https://github.com/CramBL/hdf5-pure?branch=main#fbefcd286b9a7e29c3acd9d959aa0755713ea8e3"
+source = "git+https://github.com/CramBL/hdf5-pure?branch=main#7f0d776458e2a0eab1c23e75be08946ffa134ef4"
 
 [[package]]
 name = "hdf5-pure-data"
 version = "0.0.0"
-source = "git+https://github.com/CramBL/hdf5-pure?branch=main#fbefcd286b9a7e29c3acd9d959aa0755713ea8e3"
+source = "git+https://github.com/CramBL/hdf5-pure?branch=main#7f0d776458e2a0eab1c23e75be08946ffa134ef4"
 dependencies = [
  "hdf5-pure-core 0.48.0 (git+https://github.com/CramBL/hdf5-pure?branch=main)",
  "hdf5-pure-filter 0.48.0 (git+https://github.com/CramBL/hdf5-pure?branch=main)",
@@ -131,7 +131,7 @@ dependencies = [
 [[package]]
 name = "hdf5-pure-engine"
 version = "0.0.0"
-source = "git+https://github.com/CramBL/hdf5-pure?branch=main#fbefcd286b9a7e29c3acd9d959aa0755713ea8e3"
+source = "git+https://github.com/CramBL/hdf5-pure?branch=main#7f0d776458e2a0eab1c23e75be08946ffa134ef4"
 dependencies = [
  "hdf5-pure-core 0.48.0 (git+https://github.com/CramBL/hdf5-pure?branch=main)",
  "hdf5-pure-data",
@@ -156,7 +156,7 @@ dependencies = [
 [[package]]
 name = "hdf5-pure-filter"
 version = "0.48.0"
-source = "git+https://github.com/CramBL/hdf5-pure?branch=main#fbefcd286b9a7e29c3acd9d959aa0755713ea8e3"
+source = "git+https://github.com/CramBL/hdf5-pure?branch=main#7f0d776458e2a0eab1c23e75be08946ffa134ef4"
 dependencies = [
  "hdf5-pure-core 0.48.0 (git+https://github.com/CramBL/hdf5-pure?branch=main)",
  "miniz_oxide 0.8.9",
@@ -175,7 +175,7 @@ dependencies = [
 [[package]]
 name = "hdf5-pure-format"
 version = "0.48.0"
-source = "git+https://github.com/CramBL/hdf5-pure?branch=main#fbefcd286b9a7e29c3acd9d959aa0755713ea8e3"
+source = "git+https://github.com/CramBL/hdf5-pure?branch=main#7f0d776458e2a0eab1c23e75be08946ffa134ef4"
 dependencies = [
  "byteorder",
  "hdf5-pure-core 0.48.0 (git+https://github.com/CramBL/hdf5-pure?branch=main)",
@@ -184,7 +184,7 @@ dependencies = [
 [[package]]
 name = "hdf5-pure-fs"
 version = "0.0.0"
-source = "git+https://github.com/CramBL/hdf5-pure?branch=main#fbefcd286b9a7e29c3acd9d959aa0755713ea8e3"
+source = "git+https://github.com/CramBL/hdf5-pure?branch=main#7f0d776458e2a0eab1c23e75be08946ffa134ef4"
 dependencies = [
  "hdf5-pure-core 0.48.0 (git+https://github.com/CramBL/hdf5-pure?branch=main)",
  "hdf5-pure-io",
@@ -193,7 +193,7 @@ dependencies = [
 [[package]]
 name = "hdf5-pure-io"
 version = "0.0.0"
-source = "git+https://github.com/CramBL/hdf5-pure?branch=main#fbefcd286b9a7e29c3acd9d959aa0755713ea8e3"
+source = "git+https://github.com/CramBL/hdf5-pure?branch=main#7f0d776458e2a0eab1c23e75be08946ffa134ef4"
 dependencies = [
  "hdf5-pure-core 0.48.0 (git+https://github.com/CramBL/hdf5-pure?branch=main)",
 ]
@@ -201,7 +201,7 @@ dependencies = [
 [[package]]
 name = "hdf5-pure-mat"
 version = "0.0.0"
-source = "git+https://github.com/CramBL/hdf5-pure?branch=main#fbefcd286b9a7e29c3acd9d959aa0755713ea8e3"
+source = "git+https://github.com/CramBL/hdf5-pure?branch=main#7f0d776458e2a0eab1c23e75be08946ffa134ef4"
 dependencies = [
  "hdf5-pure-core 0.48.0 (git+https://github.com/CramBL/hdf5-pure?branch=main)",
  "hdf5-pure-engine",
@@ -210,7 +210,7 @@ dependencies = [
 [[package]]
 name = "hdf5-pure-metadata"
 version = "0.0.0"
-source = "git+https://github.com/CramBL/hdf5-pure?branch=main#fbefcd286b9a7e29c3acd9d959aa0755713ea8e3"
+source = "git+https://github.com/CramBL/hdf5-pure?branch=main#7f0d776458e2a0eab1c23e75be08946ffa134ef4"
 dependencies = [
  "hdf5-pure-core 0.48.0 (git+https://github.com/CramBL/hdf5-pure?branch=main)",
  "hdf5-pure-filter 0.48.0 (git+https://github.com/CramBL/hdf5-pure?branch=main)",
@@ -229,7 +229,7 @@ dependencies = [
 [[package]]
 name = "hdf5-pure-space"
 version = "0.48.0"
-source = "git+https://github.com/CramBL/hdf5-pure?branch=main#fbefcd286b9a7e29c3acd9d959aa0755713ea8e3"
+source = "git+https://github.com/CramBL/hdf5-pure?branch=main#7f0d776458e2a0eab1c23e75be08946ffa134ef4"
 dependencies = [
  "hdf5-pure-core 0.48.0 (git+https://github.com/CramBL/hdf5-pure?branch=main)",
 ]

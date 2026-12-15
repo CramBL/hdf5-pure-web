@@ -1,7 +1,25 @@
 //! API differences between the newest hdf5-pure release and its `main` branch.
 //! The `next` feature selects `main`. Delete the release arms once a release catches up.
 
-use hdf5_pure::{CharacterSet, Datatype, StringPadding};
+use hdf5_pure::{CharacterSet, Datatype, Filter, StringPadding};
+
+#[cfg(not(feature = "next"))]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum NumericKind {
+    F32,
+    F64,
+    I8,
+    I16,
+    I32,
+    I64,
+    U8,
+    U16,
+    U32,
+    U64,
+}
+
+#[cfg(feature = "next")]
+pub use hdf5_pure::NumericKind;
 
 /// An enumeration's base integer type and its `(name, raw value)` members.
 pub type EnumParts<'a> = (&'a Datatype, Vec<(String, &'a [u8])>);
@@ -90,6 +108,31 @@ mod imp {
     pub fn type_size(dt: &Datatype) -> usize {
         dt.type_size() as usize
     }
+
+    pub fn numeric_kind(dt: &Datatype) -> Option<NumericKind> {
+        match dt {
+            Datatype::FloatingPoint(numeric) if numeric.size().get() == 4 => Some(NumericKind::F32),
+            Datatype::FloatingPoint(numeric) if numeric.size().get() == 8 => Some(NumericKind::F64),
+            Datatype::FixedPoint(numeric) => {
+                match (numeric.size().get(), numeric.layout().signed()) {
+                    (1, true) => Some(NumericKind::I8),
+                    (2, true) => Some(NumericKind::I16),
+                    (4, true) => Some(NumericKind::I32),
+                    (8, true) => Some(NumericKind::I64),
+                    (1, false) => Some(NumericKind::U8),
+                    (2, false) => Some(NumericKind::U16),
+                    (4, false) => Some(NumericKind::U32),
+                    (8, false) => Some(NumericKind::U64),
+                    _ => None,
+                }
+            }
+            _ => None,
+        }
+    }
+
+    pub fn filter_recorded_name(filter: &Filter) -> Option<&str> {
+        filter.name()
+    }
 }
 
 #[cfg(feature = "next")]
@@ -163,6 +206,14 @@ mod imp {
     /// Zero for variable-length types, which have no fixed element size.
     pub fn type_size(dt: &Datatype) -> usize {
         dt.fixed_size().map_or(0, |n| n.get() as usize)
+    }
+
+    pub fn numeric_kind(dt: &Datatype) -> Option<NumericKind> {
+        dt.numeric_kind()
+    }
+
+    pub fn filter_recorded_name(filter: &Filter) -> Option<&str> {
+        filter.recorded_name()
     }
 }
 
