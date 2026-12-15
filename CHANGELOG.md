@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+Entries go under the date they land on `trunk`, newest first.
+
+## 2026-12-07
 
 - Browse and plot local HDF5 files in the browser with hdf5-pure compiled to WebAssembly
 - Switch between the latest hdf5-pure release and its main branch without reopening the file

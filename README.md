@@ -40,7 +40,6 @@ just dev              # serve on http://localhost:5173
 | `just prose` | Run Vale on the lines and commit messages added since `origin/trunk` |
 | `just zizmor` | Lint the GitHub workflows with `zizmor` |
 | `just python` | Run ruff and pytest on `scripts/python` |
-| `just bump <major\|minor\|patch>` | Bump the version in `Cargo.toml`, `package.json` and `CHANGELOG.md` |
 
 Set `HDF5_PURE_DIR` to build the `main` engine from a checkout other than `../hdf5-pure`.
 
