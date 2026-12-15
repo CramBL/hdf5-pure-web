@@ -25,14 +25,6 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Checkout hdf5-pure main
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: CramBL/hdf5-pure
-          ref: main
-          path: .cache/hdf5-pure
-          persist-credentials: false
-
       - name: Install tools
         uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
         with:
@@ -52,10 +44,7 @@ jobs:
       - run: just check
       - run: just test
       - run: just engine-release
-      # A breaking change on hdf5-pure main only disables the main engine.
-      - name: Build main engine
-        continue-on-error: true
-        run: HDF5_PURE_DIR="$PWD/.cache/hdf5-pure" just engine-main
+      - run: just engine-main
       - run: just sample
       - run: just e2e
 

@@ -1,5 +1,8 @@
 //! WASM bridge between `hdf5-pure` and the H5Web data provider running in a Web Worker.
 
+#[cfg(feature = "next")]
+extern crate hdf5_pure_next as hdf5_pure;
+
 mod compat;
 mod model;
 mod reader;

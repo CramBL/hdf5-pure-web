@@ -25,7 +25,7 @@ and `zizmor`.
 
 ```sh
 just install          # install the pnpm dependencies
-just engines          # build both WASM engines, main from ../hdf5-pure
+just engines          # build both WASM engines from the versions pinned in Cargo.lock
 just sample           # generate public/samples/sample.h5
 just dev              # serve on http://localhost:5173
 ```
@@ -40,8 +40,10 @@ just dev              # serve on http://localhost:5173
 | `just prose` | Run Vale on the lines and commit messages added since `origin/trunk` |
 | `just zizmor` | Lint the GitHub workflows with `zizmor` |
 | `just python` | Run ruff and pytest on `scripts/python` |
+| `just update-hdf5-pure` | Move the pinned `hdf5-pure` release and main commit in `Cargo.lock` to the newest |
+| `just engine-local` | Build the `main` engine from your `../hdf5-pure` checkout |
 
-Set `HDF5_PURE_DIR` to build the `main` engine from a checkout other than `../hdf5-pure`.
+Set `HDF5_PURE_DIR` to point `just engine-local` at a checkout other than `../hdf5-pure`.
 
 ## Architecture
 
@@ -61,14 +63,16 @@ ranges from it as they're needed.
 `crates/sample-file` writes the sample file that the Rust tests, the Playwright tests and the
 "Try a sample file" button use.
 
-The `next` feature builds the engine against `hdf5-pure` main. `crates/hdf5-pure-wasm/src/compat.rs`
-holds the API differences between that and the latest release.
+The `next` feature, with `--no-default-features`, builds the engine against `hdf5-pure` main.
+`crates/hdf5-pure-wasm/src/compat.rs` holds the API differences between that and the latest
+release.
 
 ## Deployment
 
 `.github/workflows/deploy.yml` builds both engines on every push to `trunk` and publishes the site
-to GitHub Pages. If the `main` engine fails to build, the site is published with the release engine
-only. A `repository_dispatch` of type `hdf5-pure-push` or `hdf5-pure-release` also starts a deploy.
+to GitHub Pages. `Cargo.lock` pins both `hdf5-pure` versions: the crates.io release and a commit on
+main. If either engine fails to build, the deploy fails and Pages keeps the last good site. A
+`repository_dispatch` of type `hdf5-pure-push` or `hdf5-pure-release` also starts a deploy.
 
 ## License
 

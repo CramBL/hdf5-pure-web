@@ -29,26 +29,14 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Checkout hdf5-pure main
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: CramBL/hdf5-pure
-          ref: main
-          path: .cache/hdf5-pure
-          persist-credentials: false
-
       - name: Install tools
         uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
         with:
           tool: just@1.59.0
 
       - run: just install
-      - name: Use the newest hdf5-pure release from crates.io
-        run: just x cargo update -p hdf5-pure
       - run: just engine-release
-      # Fails the deploy on a breaking hdf5-pure change, so Pages keeps the last good site.
-      - name: Build main engine
-        run: HDF5_PURE_DIR="$PWD/.cache/hdf5-pure" just engine-main
+      - run: just engine-main
       - run: just sample
       - run: just e2e
 

@@ -9,12 +9,15 @@ publish.workspace = true
 crate-type = ["cdylib"]
 
 [features]
-# Build against hdf5-pure's main branch API (see src/compat.rs).
-next = []
+default = ["release"]
+release = ["dep:hdf5-pure"]
+# Build against hdf5-pure's main branch, with `--no-default-features` (see src/compat.rs).
+next = ["dep:hdf5-pure-next"]
 
 [dependencies]
 console_error_panic_hook = "0.1"
-hdf5-pure.workspace = true
+hdf5-pure = { workspace = true, optional = true }
+hdf5-pure-next = { workspace = true, optional = true }
 js-sys = "0.3"
 serde = { version = "1", features = ["derive"] }
 serde-wasm-bindgen = "0.6"

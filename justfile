@@ -7,7 +7,7 @@ mod python "scripts/python.just"
 
 image := "localhost/hdf5-pure-web-dev:" + `sha256sum Containerfile rust-toolchain.toml | sha256sum | cut -c1-12`
 engine := "podman"
-# Local hdf5-pure checkout used for the `main` engine.
+# Local hdf5-pure checkout used by `engine-local`.
 hdf5_pure_dir := env("HDF5_PURE_DIR", justfile_directory() / ".." / "hdf5-pure")
 dev_port := "5173"
 playwright_image := "mcr.microsoft.com/playwright:v" + `jq -r '.devDependencies["@playwright/test"]' package.json` + "-noble"
@@ -35,14 +35,22 @@ x *CMD: image
 install: image
     {{ run }} pnpm install --frozen-lockfile
 
-# Build both WASM engines: release from crates.io, main from the local hdf5-pure checkout
+# Build both WASM engines from the hdf5-pure versions pinned in Cargo.lock
 engines: engine-release engine-main
 
 engine-release: image
     {{ run }} scripts/build-engine.sh release
 
 engine-main: image
+    {{ run }} scripts/build-engine.sh main
+
+# Build the main engine from the local hdf5-pure checkout instead
+engine-local: image
     {{ base }} -v {{ quote(hdf5_pure_dir) }}:/hdf5-pure:ro {{ image }} scripts/build-engine.sh main /hdf5-pure
+
+# Move the pinned hdf5-pure release and main commit in Cargo.lock to the newest
+update-hdf5-pure: image
+    {{ run }} cargo update -p https://github.com/rust-lang/crates.io-index#hdf5-pure -p https://github.com/CramBL/hdf5-pure#hdf5-pure
 
 # Generate public/samples/sample.h5, the viewer's "Try a sample file"
 sample: image

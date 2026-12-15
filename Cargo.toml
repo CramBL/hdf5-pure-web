@@ -9,8 +9,9 @@ license = "MIT OR Apache-2.0"
 publish = false
 
 [workspace.dependencies]
-# Loose on purpose: `release` resolves the newest 0.x on crates.io, `main` is patched in.
+# Both engines' hdf5-pure versions are pinned in Cargo.lock: `just update-hdf5-pure` moves them.
 hdf5-pure = ">=0.48, <1"
+hdf5-pure-next = { package = "hdf5-pure", git = "https://github.com/CramBL/hdf5-pure", branch = "main" }
 
 [profile.release]
 opt-level = "z"
