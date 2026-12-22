@@ -2,7 +2,6 @@
 
 use hdf5_pure::{AttrValue, Dataset, Datatype, File, Group};
 
-use crate::compat;
 use crate::model::{Attribute, Entity, Shape, dtype_of, filter_of};
 use crate::slice::parse_selection;
 use crate::values::{self, Data, Value};
@@ -121,7 +120,7 @@ fn describe(path: &str, node: Node, with_children: bool) -> Result<Entity, Strin
                 .filter_pipeline()
                 .unwrap_or_default()
                 .iter()
-                .map(|f| filter_of(f.id(), compat::filter_recorded_name(f)))
+                .map(|f| filter_of(f.id(), f.recorded_name()))
                 .collect(),
             name,
             path: path.to_string(),
@@ -239,6 +238,63 @@ mod tests {
             Data::Values(v) => v,
             other => panic!("{path}: expected generic values, got {other:?}"),
         }
+    }
+
+    #[test]
+    fn every_filter_pipeline_decodes_to_the_same_image() {
+        let file = sample();
+        let read = |name: &str| match value(&file, &format!("/filters/{name}"), None).unwrap().0 {
+            Data::I32(v) => v.iter().map(|&x| f64::from(x)).collect::<Vec<_>>(),
+            Data::F32(v) => v.iter().map(|&x| f64::from(x) * 1000.0).collect(),
+            other => panic!("{name}: unexpected {other:?}"),
+        };
+        let expected = read("shuffle_deflate");
+        assert_eq!(expected.len(), 64 * 64);
+        for name in [
+            "fletcher32",
+            "scale_offset_int",
+            "scale_offset_float",
+            "lzf",
+        ] {
+            let got = read(name);
+            let worst = got
+                .iter()
+                .zip(&expected)
+                .map(|(a, b)| (a - b).abs())
+                .fold(0.0, f64::max);
+            // Scale-offset keeps two decimals, and the integers were truncated from 1000x.
+            assert!(worst <= 10.0, "{name} differs by {worst}");
+        }
+    }
+
+    #[test]
+    fn array_and_compound_array_types_read() {
+        let file = sample();
+        assert!(matches!(
+            dataset(&file, "/types/vec3_f32").1,
+            DType::Array { .. }
+        ));
+        let DType::Compound { fields } = dataset(&file, "/types/particles").1 else {
+            panic!("particles is not a compound");
+        };
+        let names: Vec<_> = fields.iter().map(|(n, _)| n.as_str()).collect();
+        assert_eq!(names, ["label", "position", "charge"]);
+        assert!(matches!(fields[1].1, DType::Array { .. }));
+
+        let vectors = values(&file, "/types/vec3_f32", None);
+        assert_eq!(
+            vectors[3],
+            Value::List(vec![Value::Num(0.5), Value::Num(0.5), Value::Num(0.5)])
+        );
+        let particles = values(&file, "/types/particles", None);
+        assert_eq!(
+            particles[1],
+            Value::List(vec![
+                Value::Str("proton".into()),
+                Value::List(vec![Value::Num(3.0), Value::Num(4.0), Value::Num(5.0)]),
+                Value::Num(1.0),
+            ])
+        );
     }
 
     #[test]

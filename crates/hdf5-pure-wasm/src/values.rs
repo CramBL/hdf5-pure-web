@@ -1,7 +1,8 @@
 //! Reading dataset and attribute values into a JS-agnostic form.
 
-use crate::compat;
-use hdf5_pure::{AttrValue, Dataset, Datatype, DatatypeByteOrder, StringPadding};
+use hdf5_pure::{
+    AttrValue, Dataset, Datatype, DatatypeByteOrder, Hyperslab, StringPadding, VariableLengthType,
+};
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Value {
@@ -32,27 +33,31 @@ pub enum Data {
 pub fn read(ds: &Dataset, start: &[u64], count: &[u64]) -> Result<Data, String> {
     let e = |e: hdf5_pure::Error| e.to_string();
     let dt = ds.datatype().map_err(e)?;
-    if let Some(kind) = compat::numeric_kind(&dt) {
-        use compat::NumericKind as K;
+    let region = Hyperslab::starting_at(start).with_count(count);
+    if let Some(kind) = dt.numeric_kind() {
+        use hdf5_pure::NumericKind as K;
         return Ok(match kind {
-            K::F32 => Data::F32(compat::read_f32(ds, start, count).map_err(e)?),
-            K::F64 => Data::F64(compat::read_f64(ds, start, count).map_err(e)?),
-            K::I8 => Data::I8(compat::read_i8(ds, start, count).map_err(e)?),
-            K::I16 => Data::I16(compat::read_i16(ds, start, count).map_err(e)?),
-            K::I32 => Data::I32(compat::read_i32(ds, start, count).map_err(e)?),
-            K::I64 => Data::I64(compat::read_i64(ds, start, count).map_err(e)?),
-            K::U8 => Data::U8(compat::read_u8(ds, start, count).map_err(e)?),
-            K::U16 => Data::U16(compat::read_u16(ds, start, count).map_err(e)?),
-            K::U32 => Data::U32(compat::read_u32(ds, start, count).map_err(e)?),
-            K::U64 => Data::U64(compat::read_u64(ds, start, count).map_err(e)?),
+            K::F32 => Data::F32(ds.read_region::<f32>(region).map_err(e)?),
+            K::F64 => Data::F64(ds.read_region::<f64>(region).map_err(e)?),
+            K::I8 => Data::I8(ds.read_region::<i8>(region).map_err(e)?),
+            K::I16 => Data::I16(ds.read_region::<i16>(region).map_err(e)?),
+            K::I32 => Data::I32(ds.read_region::<i32>(region).map_err(e)?),
+            K::I64 => Data::I64(ds.read_region::<i64>(region).map_err(e)?),
+            K::U8 => Data::U8(ds.read_region::<u8>(region).map_err(e)?),
+            K::U16 => Data::U16(ds.read_region::<u16>(region).map_err(e)?),
+            K::U32 => Data::U32(ds.read_region::<u32>(region).map_err(e)?),
+            K::U64 => Data::U64(ds.read_region::<u64>(region).map_err(e)?),
         });
     }
-    if compat::enum_parts(&dt).is_some() {
-        return read_enum(ds, &dt, start, count);
+    if let Datatype::Enumeration(e) = &dt {
+        return read_enum(ds, e.base_type(), region);
     }
-    if compat::string_parts(&dt).is_some() || compat::vlen_string_parts(&dt).is_some() {
+    if matches!(
+        dt,
+        Datatype::String(_) | Datatype::VariableLength(VariableLengthType::String(_))
+    ) {
         return Ok(Data::Values(
-            compat::read_strings(ds, start, count)
+            ds.read_string_region(region)
                 .map_err(e)?
                 .into_iter()
                 .map(Value::Str)
@@ -64,31 +69,31 @@ pub fn read(ds: &Dataset, start: &[u64], count: &[u64]) -> Result<Data, String> 
             "Reading variable-length data inside this datatype is not supported yet".into(),
         );
     }
-    let size = compat::type_size(&dt);
+    let size = dt.fixed_size().map_or(0, |n| n.get() as usize);
     if size == 0 {
         return Err("Datatype has zero size".into());
     }
-    let raw = compat::read_raw(ds, start, count).map_err(e)?;
+    let raw = ds.read_raw_region(region).map_err(e)?;
     Ok(Data::Values(
         raw.chunks_exact(size).map(|b| decode(&dt, b)).collect(),
     ))
 }
 
 /// Reads an enumeration through the typed reader of its integer base type.
-fn read_enum(ds: &Dataset, dt: &Datatype, start: &[u64], count: &[u64]) -> Result<Data, String> {
+fn read_enum(ds: &Dataset, base: &Datatype, region: Hyperslab) -> Result<Data, String> {
     let e = |e: hdf5_pure::Error| e.to_string();
-    let Some((Datatype::FixedPoint(base), _)) = compat::enum_parts(dt) else {
+    let Datatype::FixedPoint(base) = base else {
         return Err("enumeration without an integer base type".into());
     };
     Ok(match (base.size().get(), base.layout().signed()) {
-        (1, true) => Data::I8(compat::read_i8(ds, start, count).map_err(e)?),
-        (1, false) => Data::U8(compat::read_u8(ds, start, count).map_err(e)?),
-        (2, true) => Data::I16(compat::read_i16(ds, start, count).map_err(e)?),
-        (2, false) => Data::U16(compat::read_u16(ds, start, count).map_err(e)?),
-        (4, true) => Data::I32(compat::read_i32(ds, start, count).map_err(e)?),
-        (4, false) => Data::U32(compat::read_u32(ds, start, count).map_err(e)?),
-        (8, true) => Data::I64(compat::read_i64(ds, start, count).map_err(e)?),
-        (8, false) => Data::U64(compat::read_u64(ds, start, count).map_err(e)?),
+        (1, true) => Data::I8(ds.read_region::<i8>(region).map_err(e)?),
+        (1, false) => Data::U8(ds.read_region::<u8>(region).map_err(e)?),
+        (2, true) => Data::I16(ds.read_region::<i16>(region).map_err(e)?),
+        (2, false) => Data::U16(ds.read_region::<u16>(region).map_err(e)?),
+        (4, true) => Data::I32(ds.read_region::<i32>(region).map_err(e)?),
+        (4, false) => Data::U32(ds.read_region::<u32>(region).map_err(e)?),
+        (8, true) => Data::I64(ds.read_region::<i64>(region).map_err(e)?),
+        (8, false) => Data::U64(ds.read_region::<u64>(region).map_err(e)?),
         (size, _) => return Err(format!("unsupported {size}-byte enumeration base type")),
     })
 }
@@ -149,31 +154,28 @@ pub fn attr_value(v: &AttrValue) -> (Value, bool) {
 
 /// Decode one element of a fixed-size datatype from its raw bytes.
 pub fn decode(dt: &Datatype, b: &[u8]) -> Value {
-    if let Some((base_type, _)) = compat::enum_parts(dt) {
-        return decode(base_type, b);
-    }
-    if let Some((_, padding, _)) = compat::string_parts(dt) {
-        return Value::Str(fixed_string(b, &padding));
-    }
-    if let Some(members) = compat::compound_members(dt) {
-        return Value::List(
-            members
-                .into_iter()
-                .map(|(_, offset, dt)| {
-                    let start = offset as usize;
-                    b.get(start..start + compat::type_size(dt))
-                        .map_or(Value::Null, |s| decode(dt, s))
+    match dt {
+        Datatype::Enumeration(e) => decode(e.base_type(), b),
+        Datatype::String(s) => Value::Str(fixed_string(b, &s.padding())),
+        Datatype::Compound(c) => Value::List(
+            c.members()
+                .iter()
+                .map(|m| {
+                    let start = m.byte_offset() as usize;
+                    let size = m.datatype().fixed_size().map_or(0, |n| n.get() as usize);
+                    b.get(start..start + size)
+                        .map_or(Value::Null, |s| decode(m.datatype(), s))
                 })
                 .collect(),
-        );
-    }
-    if let Some((base, _)) = compat::array_parts(dt) {
-        return match compat::type_size(base) {
-            0 => Value::Null,
-            n => Value::List(b.chunks_exact(n).map(|c| decode(base, c)).collect()),
-        };
-    }
-    match dt {
+        ),
+        Datatype::Array(a) => match a.base_type().fixed_size() {
+            None => Value::Null,
+            Some(n) => Value::List(
+                b.chunks_exact(n.get() as usize)
+                    .map(|c| decode(a.base_type(), c))
+                    .collect(),
+            ),
+        },
         Datatype::FixedPoint(t) => {
             let (Some(raw), signed) = (uint(b, t.byte_order()), t.layout().signed()) else {
                 return Value::Null;
@@ -215,13 +217,12 @@ pub fn decode_int(dt: &Datatype, b: &[u8]) -> Option<i64> {
 }
 
 fn contains_vlen(dt: &Datatype) -> bool {
-    if let Some(members) = compat::compound_members(dt) {
-        return members.into_iter().any(|(_, _, dt)| contains_vlen(dt));
+    match dt {
+        Datatype::Compound(c) => c.members().iter().any(|m| contains_vlen(m.datatype())),
+        Datatype::Array(a) => contains_vlen(a.base_type()),
+        Datatype::VariableLength(_) => true,
+        _ => false,
     }
-    if let Some((base, _)) = compat::array_parts(dt) {
-        return contains_vlen(base);
-    }
-    matches!(dt, Datatype::VariableLength(_))
 }
 
 fn uint(b: &[u8], order: DatatypeByteOrder) -> Option<u64> {

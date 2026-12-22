@@ -10,7 +10,7 @@ publish = false
 
 [workspace.dependencies]
 # Both engines' hdf5-pure versions are pinned in Cargo.lock: `just update-hdf5-pure` moves them.
-hdf5-pure = ">=0.48, <1"
+hdf5-pure = ">=0.49.0-rc.1, <1"
 hdf5-pure-next = { package = "hdf5-pure", git = "https://github.com/CramBL/hdf5-pure", branch = "main" }
 
 [profile.release]

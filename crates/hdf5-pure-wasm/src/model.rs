@@ -2,8 +2,9 @@
 //!
 //! Compound fields and enum mappings go out as `[key, value]` pairs: the worker turns them into a `Map` and an object.
 
-use crate::compat;
-use hdf5_pure::{CharacterSet, Datatype, DatatypeByteOrder, FilterId, StringPadding};
+use hdf5_pure::{
+    CharacterSet, Datatype, DatatypeByteOrder, FilterId, StringPadding, VariableLengthType,
+};
 use serde::Serialize;
 
 #[derive(Debug, PartialEq, Serialize)]
@@ -128,58 +129,62 @@ pub enum DType {
 }
 
 pub fn dtype_of(dt: &Datatype) -> DType {
-    if let Some((base_type, members)) = compat::enum_parts(dt) {
-        let mapping: Vec<(i64, String)> = members
-            .into_iter()
-            .filter_map(|(name, raw)| Some((crate::values::decode_int(base_type, raw)?, name)))
-            .collect();
-        let base = Box::new(dtype_of(base_type));
-        return if is_bool_mapping(&mapping) {
-            DType::Bool { base }
-        } else {
-            DType::Enum { base, mapping }
-        };
-    }
-    if let Some((size, padding, charset)) = compat::string_parts(dt) {
-        return DType::String {
-            char_set: char_set(&charset),
-            str_pad: str_pad(&padding),
-            length: Some(size),
-        };
-    }
-    if let Some((padding, charset)) = compat::vlen_string_parts(dt) {
-        return DType::String {
-            char_set: char_set(&charset),
-            str_pad: str_pad(&padding),
+    match dt {
+        Datatype::Enumeration(e) => {
+            let base_type = e.base_type();
+            let mapping: Vec<(i64, String)> = e
+                .members()
+                .iter()
+                .filter_map(|m| {
+                    let value = crate::values::decode_int(base_type, m.value())?;
+                    Some((
+                        value,
+                        String::from_utf8_lossy(m.name().as_bytes()).into_owned(),
+                    ))
+                })
+                .collect();
+            let base = Box::new(dtype_of(base_type));
+            if is_bool_mapping(&mapping) {
+                DType::Bool { base }
+            } else {
+                DType::Enum { base, mapping }
+            }
+        }
+        Datatype::String(s) => DType::String {
+            char_set: char_set(&s.charset()),
+            str_pad: str_pad(&s.padding()),
+            length: Some(s.size().get()),
+        },
+        Datatype::VariableLength(VariableLengthType::String(s)) => DType::String {
+            char_set: char_set(&s.charset()),
+            str_pad: str_pad(&s.padding()),
             length: None,
-        };
-    }
-    if let Some(element) = compat::vlen_element(dt) {
-        return DType::VLen {
-            base: Box::new(dtype_of(element)),
-        };
-    }
-    if let Some(members) = compat::compound_members(dt) {
-        let fields: Vec<(String, DType)> = members
-            .into_iter()
-            .map(|(name, _, dt)| (name, dtype_of(dt)))
-            .collect();
-        return complex_from_fields(&fields).unwrap_or(DType::Compound { fields });
-    }
-    if let Some((base, dims)) = compat::array_parts(dt) {
-        return DType::Array {
-            base: Box::new(dtype_of(base)),
-            dims: dims.to_vec(),
-        };
-    }
-    if let Some(tag) = compat::opaque_tag(dt) {
-        return DType::Opaque {
-            tag: String::from_utf8_lossy(tag)
+        },
+        Datatype::VariableLength(VariableLengthType::Sequence(s)) => DType::VLen {
+            base: Box::new(dtype_of(s.element_type())),
+        },
+        Datatype::Compound(c) => {
+            let fields: Vec<(String, DType)> = c
+                .members()
+                .iter()
+                .map(|m| {
+                    (
+                        String::from_utf8_lossy(m.name().as_bytes()).into_owned(),
+                        dtype_of(m.datatype()),
+                    )
+                })
+                .collect();
+            complex_from_fields(&fields).unwrap_or(DType::Compound { fields })
+        }
+        Datatype::Array(a) => DType::Array {
+            base: Box::new(dtype_of(a.base_type())),
+            dims: a.dimensions().to_vec(),
+        },
+        Datatype::Opaque(o) => DType::Opaque {
+            tag: String::from_utf8_lossy(o.tag())
                 .trim_end_matches('\0')
                 .to_string(),
-        };
-    }
-    match dt {
+        },
         Datatype::FixedPoint(t) => DType::Integer {
             signed: t.layout().signed(),
             size: t.size().get() * 8,

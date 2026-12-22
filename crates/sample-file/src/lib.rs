@@ -1,8 +1,14 @@
 //! One HDF5 file exercising what the viewer must handle: nested groups, attributes,
 //! 1D, 2D and 3D numbers, chunking + deflate, strings, 64-bit integers, compound, enum,
-//! boolean, complex and a NeXus `NXdata` group.
+//! boolean, complex, one dataset per compression filter, array and nested compound types,
+//! and a NeXus `NXdata` group.
 
-use hdf5_pure::{AttrValue, CompoundTypeBuilder, DeflateLevel, EnumTypeBuilder, FileBuilder};
+use std::num::NonZeroU32;
+
+use hdf5_pure::{
+    ArrayType, AttrValue, CharacterSet, CompoundTypeBuilder, Datatype, DeflateLevel,
+    EnumTypeBuilder, FileBuilder, ScaleOffset, StringPadding, StringType,
+};
 
 pub fn build() -> Vec<u8> {
     let mut f = FileBuilder::new();
@@ -12,15 +18,15 @@ pub fn build() -> Vec<u8> {
 
     let line: Vec<f64> = (0..1000).map(|i| (f64::from(i) / 50.0).sin()).collect();
     f.create_dataset("line_f64")
-        .with_f64_data(&line)
+        .with_data(&line)
         .set_attr("units", AttrValue::String("volt".into()));
     f.create_dataset("ramp_i32")
-        .with_i32_data(&(0..100).collect::<Vec<_>>());
+        .with_data(&(0..100).collect::<Vec<_>>());
     f.create_dataset("image_f32")
-        .with_f32_data(&image(128, 96))
+        .with_data(&image(128, 96))
         .with_shape(&[96, 128]);
     f.create_dataset("cube_u16")
-        .with_u16_data(
+        .with_data(
             &(0..8 * 32 * 32)
                 .map(|i| (i % 4099) as u16)
                 .collect::<Vec<_>>(),
@@ -29,10 +35,10 @@ pub fn build() -> Vec<u8> {
         .with_chunks(&[1, 32, 32])
         .with_deflate(DeflateLevel::Six);
     f.create_dataset("big_i64")
-        .with_i64_data(&[i64::MIN, -1, 0, 1, i64::MAX]);
-    f.create_dataset("big_u64").with_u64_data(&[0, u64::MAX]);
+        .with_data(&[i64::MIN, -1, 0, 1, i64::MAX]);
+    f.create_dataset("big_u64").with_data(&[0, u64::MAX]);
     f.create_dataset("scalar_f64")
-        .with_f64_data(&[42.5])
+        .with_data(&[42.5])
         .with_shape(&[]);
 
     f.create_dataset("strings_fixed")
@@ -55,7 +61,7 @@ pub fn build() -> Vec<u8> {
         raw.extend_from_slice(&value.to_le_bytes());
     }
     f.create_dataset("compound")
-        .with_compound_data(compound, raw, 3);
+        .with_compound_data(compound.into(), raw, 3);
 
     let colour = EnumTypeBuilder::u8_based()
         .u8_value("RED", 0)
@@ -64,16 +70,19 @@ pub fn build() -> Vec<u8> {
         .build()
         .expect("enum type");
     f.create_dataset("enum_u8")
-        .with_enum_u8_data(colour, &[0, 2, 1, 1]);
+        .with_enum_u8_data(colour.into(), &[0, 2, 1, 1]);
     let boolean = EnumTypeBuilder::u8_based()
         .u8_value("FALSE", 0)
         .u8_value("TRUE", 1)
         .build()
         .expect("bool type");
     f.create_dataset("bool")
-        .with_enum_u8_data(boolean, &[1, 0, 1]);
+        .with_enum_u8_data(boolean.into(), &[1, 0, 1]);
     f.create_dataset("complex")
         .with_complex64_data(&[(1.0, -1.0), (0.0, 2.5)]);
+
+    add_filters(&mut f);
+    add_array_types(&mut f);
 
     let mut nested = f.create_group("nested");
     nested.set_attr(
@@ -81,9 +90,7 @@ pub fn build() -> Vec<u8> {
         AttrValue::String("a group inside a group".into()),
     );
     let mut deeper = nested.create_group("deeper");
-    deeper
-        .create_dataset("leaf")
-        .with_f64_data(&[1.0, 2.0, 3.0]);
+    deeper.create_dataset("leaf").with_data(&[1.0, 2.0, 3.0]);
     nested.add_group(deeper.finish());
     f.add_group(nested.finish());
 
@@ -100,9 +107,9 @@ pub fn build() -> Vec<u8> {
         .map(|e| 1000.0 * (-((e - 150.0) / 8.0).powi(2)).exp() + 20.0)
         .collect();
     data.create_dataset("energy")
-        .with_f64_data(&energy)
+        .with_data(&energy)
         .set_attr("units", AttrValue::String("eV".into()));
-    data.create_dataset("counts").with_f64_data(&counts);
+    data.create_dataset("counts").with_data(&counts);
     entry.add_group(data.finish());
     f.add_group(entry.finish());
 
@@ -116,4 +123,101 @@ fn image(width: usize, height: usize) -> Vec<f32> {
             x.sin() * y.cos()
         })
         .collect()
+}
+
+/// One chunked dataset per filter pipeline, all holding the same smooth image.
+fn add_filters(f: &mut FileBuilder) {
+    const SIDE: usize = 64;
+    let floats = image(SIDE, SIDE);
+    let ints: Vec<i32> = floats.iter().map(|v| (v * 1000.0) as i32).collect();
+    let shape = [SIDE as u64, SIDE as u64];
+    let chunks = [16, 16];
+
+    let mut group = f.create_group("filters");
+    group.set_attr(
+        "description",
+        AttrValue::String("one dataset per filter pipeline".into()),
+    );
+    group
+        .create_dataset("shuffle_deflate")
+        .with_data(&ints)
+        .with_shape(&shape)
+        .with_chunks(&chunks)
+        .with_shuffle()
+        .with_deflate(DeflateLevel::Nine);
+    group
+        .create_dataset("fletcher32")
+        .with_data(&ints)
+        .with_shape(&shape)
+        .with_chunks(&chunks)
+        .with_fletcher32();
+    group
+        .create_dataset("scale_offset_int")
+        .with_data(&ints)
+        .with_shape(&shape)
+        .with_chunks(&chunks)
+        .with_scale_offset(ScaleOffset::Integer(0));
+    group
+        .create_dataset("scale_offset_float")
+        .with_data(&floats)
+        .with_shape(&shape)
+        .with_chunks(&chunks)
+        .with_scale_offset(ScaleOffset::FloatDScale(2));
+    group
+        .create_dataset("lzf")
+        .with_data(&floats)
+        .with_shape(&shape)
+        .with_chunks(&chunks)
+        .with_lzf();
+    f.add_group(group.finish());
+}
+
+/// Fixed-size array elements, and a compound with array and fixed-string members.
+fn add_array_types(f: &mut FileBuilder) {
+    let mut group = f.create_group("types");
+
+    let vectors: Vec<u8> = [
+        [1.0f32, 0.0, 0.0],
+        [0.0, 1.0, 0.0],
+        [0.0, 0.0, 1.0],
+        [0.5, 0.5, 0.5],
+    ]
+    .iter()
+    .flatten()
+    .flat_map(|v| v.to_le_bytes())
+    .collect();
+    group
+        .create_dataset("vec3_f32")
+        .with_array_data(Datatype::f32(), &[3], vectors, 4);
+
+    let label = Datatype::from(StringType::new(
+        NonZeroU32::new(8).expect("nonzero"),
+        StringPadding::NullPad,
+        CharacterSet::Ascii,
+    ));
+    let particle = CompoundTypeBuilder::new()
+        .field("label", label)
+        .field(
+            "position",
+            Datatype::from(ArrayType::new(Datatype::f32(), vec![3]).expect("array type")),
+        )
+        .i32_field("charge")
+        .build()
+        .expect("particle type");
+    let mut raw = Vec::new();
+    for (name, pos, charge) in [
+        ("electron", [0.0f32, 1.0, 2.0], -1i32),
+        ("proton", [3.0, 4.0, 5.0], 1),
+    ] {
+        let mut label = [0u8; 8];
+        label[..name.len().min(8)].copy_from_slice(&name.as_bytes()[..name.len().min(8)]);
+        raw.extend_from_slice(&label);
+        raw.extend(pos.iter().flat_map(|v| v.to_le_bytes()));
+        raw.extend_from_slice(&charge.to_le_bytes());
+    }
+    group
+        .create_dataset("particles")
+        .with_compound_data(particle.into(), raw, 2);
+
+    f.add_group(group.finish());
 }
