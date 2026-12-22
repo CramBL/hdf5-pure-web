@@ -35,16 +35,16 @@ pub fn read(ds: &Dataset, start: &[u64], count: &[u64]) -> Result<Data, String> 
     if let Some(kind) = compat::numeric_kind(&dt) {
         use compat::NumericKind as K;
         return Ok(match kind {
-            K::F32 => Data::F32(ds.read_f32_region(start, count).map_err(e)?),
-            K::F64 => Data::F64(ds.read_f64_region(start, count).map_err(e)?),
-            K::I8 => Data::I8(ds.read_i8_region(start, count).map_err(e)?),
-            K::I16 => Data::I16(ds.read_i16_region(start, count).map_err(e)?),
-            K::I32 => Data::I32(ds.read_i32_region(start, count).map_err(e)?),
-            K::I64 => Data::I64(ds.read_i64_region(start, count).map_err(e)?),
-            K::U8 => Data::U8(ds.read_u8_region(start, count).map_err(e)?),
-            K::U16 => Data::U16(ds.read_u16_region(start, count).map_err(e)?),
-            K::U32 => Data::U32(ds.read_u32_region(start, count).map_err(e)?),
-            K::U64 => Data::U64(ds.read_u64_region(start, count).map_err(e)?),
+            K::F32 => Data::F32(compat::read_f32(ds, start, count).map_err(e)?),
+            K::F64 => Data::F64(compat::read_f64(ds, start, count).map_err(e)?),
+            K::I8 => Data::I8(compat::read_i8(ds, start, count).map_err(e)?),
+            K::I16 => Data::I16(compat::read_i16(ds, start, count).map_err(e)?),
+            K::I32 => Data::I32(compat::read_i32(ds, start, count).map_err(e)?),
+            K::I64 => Data::I64(compat::read_i64(ds, start, count).map_err(e)?),
+            K::U8 => Data::U8(compat::read_u8(ds, start, count).map_err(e)?),
+            K::U16 => Data::U16(compat::read_u16(ds, start, count).map_err(e)?),
+            K::U32 => Data::U32(compat::read_u32(ds, start, count).map_err(e)?),
+            K::U64 => Data::U64(compat::read_u64(ds, start, count).map_err(e)?),
         });
     }
     if compat::enum_parts(&dt).is_some() {
@@ -52,7 +52,7 @@ pub fn read(ds: &Dataset, start: &[u64], count: &[u64]) -> Result<Data, String> 
     }
     if compat::string_parts(&dt).is_some() || compat::vlen_string_parts(&dt).is_some() {
         return Ok(Data::Values(
-            ds.read_string_region(start, count)
+            compat::read_strings(ds, start, count)
                 .map_err(e)?
                 .into_iter()
                 .map(Value::Str)
@@ -68,7 +68,7 @@ pub fn read(ds: &Dataset, start: &[u64], count: &[u64]) -> Result<Data, String> 
     if size == 0 {
         return Err("Datatype has zero size".into());
     }
-    let raw = ds.read_raw_region(start, count).map_err(e)?;
+    let raw = compat::read_raw(ds, start, count).map_err(e)?;
     Ok(Data::Values(
         raw.chunks_exact(size).map(|b| decode(&dt, b)).collect(),
     ))
@@ -81,14 +81,14 @@ fn read_enum(ds: &Dataset, dt: &Datatype, start: &[u64], count: &[u64]) -> Resul
         return Err("enumeration without an integer base type".into());
     };
     Ok(match (base.size().get(), base.layout().signed()) {
-        (1, true) => Data::I8(ds.read_i8_region(start, count).map_err(e)?),
-        (1, false) => Data::U8(ds.read_u8_region(start, count).map_err(e)?),
-        (2, true) => Data::I16(ds.read_i16_region(start, count).map_err(e)?),
-        (2, false) => Data::U16(ds.read_u16_region(start, count).map_err(e)?),
-        (4, true) => Data::I32(ds.read_i32_region(start, count).map_err(e)?),
-        (4, false) => Data::U32(ds.read_u32_region(start, count).map_err(e)?),
-        (8, true) => Data::I64(ds.read_i64_region(start, count).map_err(e)?),
-        (8, false) => Data::U64(ds.read_u64_region(start, count).map_err(e)?),
+        (1, true) => Data::I8(compat::read_i8(ds, start, count).map_err(e)?),
+        (1, false) => Data::U8(compat::read_u8(ds, start, count).map_err(e)?),
+        (2, true) => Data::I16(compat::read_i16(ds, start, count).map_err(e)?),
+        (2, false) => Data::U16(compat::read_u16(ds, start, count).map_err(e)?),
+        (4, true) => Data::I32(compat::read_i32(ds, start, count).map_err(e)?),
+        (4, false) => Data::U32(compat::read_u32(ds, start, count).map_err(e)?),
+        (8, true) => Data::I64(compat::read_i64(ds, start, count).map_err(e)?),
+        (8, false) => Data::U64(compat::read_u64(ds, start, count).map_err(e)?),
         (size, _) => return Err(format!("unsupported {size}-byte enumeration base type")),
     })
 }

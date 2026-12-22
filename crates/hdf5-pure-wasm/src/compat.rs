@@ -32,6 +32,55 @@ pub type Member<'a> = (String, u64, &'a Datatype);
 
 #[cfg(not(feature = "next"))]
 mod imp {
+
+    use hdf5_pure::{Dataset, Error};
+    pub fn read_f32(ds: &Dataset, start: &[u64], count: &[u64]) -> Result<Vec<f32>, Error> {
+        ds.read_f32_region(start, count)
+    }
+
+    pub fn read_f64(ds: &Dataset, start: &[u64], count: &[u64]) -> Result<Vec<f64>, Error> {
+        ds.read_f64_region(start, count)
+    }
+
+    pub fn read_i8(ds: &Dataset, start: &[u64], count: &[u64]) -> Result<Vec<i8>, Error> {
+        ds.read_i8_region(start, count)
+    }
+
+    pub fn read_i16(ds: &Dataset, start: &[u64], count: &[u64]) -> Result<Vec<i16>, Error> {
+        ds.read_i16_region(start, count)
+    }
+
+    pub fn read_i32(ds: &Dataset, start: &[u64], count: &[u64]) -> Result<Vec<i32>, Error> {
+        ds.read_i32_region(start, count)
+    }
+
+    pub fn read_i64(ds: &Dataset, start: &[u64], count: &[u64]) -> Result<Vec<i64>, Error> {
+        ds.read_i64_region(start, count)
+    }
+
+    pub fn read_u8(ds: &Dataset, start: &[u64], count: &[u64]) -> Result<Vec<u8>, Error> {
+        ds.read_u8_region(start, count)
+    }
+
+    pub fn read_u16(ds: &Dataset, start: &[u64], count: &[u64]) -> Result<Vec<u16>, Error> {
+        ds.read_u16_region(start, count)
+    }
+
+    pub fn read_u32(ds: &Dataset, start: &[u64], count: &[u64]) -> Result<Vec<u32>, Error> {
+        ds.read_u32_region(start, count)
+    }
+
+    pub fn read_u64(ds: &Dataset, start: &[u64], count: &[u64]) -> Result<Vec<u64>, Error> {
+        ds.read_u64_region(start, count)
+    }
+
+    pub fn read_strings(ds: &Dataset, start: &[u64], count: &[u64]) -> Result<Vec<String>, Error> {
+        ds.read_string_region(start, count)
+    }
+
+    pub fn read_raw(ds: &Dataset, start: &[u64], count: &[u64]) -> Result<Vec<u8>, Error> {
+        ds.read_raw_region(start, count)
+    }
     use super::*;
     use hdf5_pure::VariableLengthType;
 
@@ -137,6 +186,55 @@ mod imp {
 
 #[cfg(feature = "next")]
 mod imp {
+
+    use hdf5_pure::{Dataset, Error, Hyperslab};
+    pub fn read_f32(ds: &Dataset, start: &[u64], count: &[u64]) -> Result<Vec<f32>, Error> {
+        ds.read_region::<f32>(Hyperslab::starting_at(start).with_count(count))
+    }
+
+    pub fn read_f64(ds: &Dataset, start: &[u64], count: &[u64]) -> Result<Vec<f64>, Error> {
+        ds.read_region::<f64>(Hyperslab::starting_at(start).with_count(count))
+    }
+
+    pub fn read_i8(ds: &Dataset, start: &[u64], count: &[u64]) -> Result<Vec<i8>, Error> {
+        ds.read_region::<i8>(Hyperslab::starting_at(start).with_count(count))
+    }
+
+    pub fn read_i16(ds: &Dataset, start: &[u64], count: &[u64]) -> Result<Vec<i16>, Error> {
+        ds.read_region::<i16>(Hyperslab::starting_at(start).with_count(count))
+    }
+
+    pub fn read_i32(ds: &Dataset, start: &[u64], count: &[u64]) -> Result<Vec<i32>, Error> {
+        ds.read_region::<i32>(Hyperslab::starting_at(start).with_count(count))
+    }
+
+    pub fn read_i64(ds: &Dataset, start: &[u64], count: &[u64]) -> Result<Vec<i64>, Error> {
+        ds.read_region::<i64>(Hyperslab::starting_at(start).with_count(count))
+    }
+
+    pub fn read_u8(ds: &Dataset, start: &[u64], count: &[u64]) -> Result<Vec<u8>, Error> {
+        ds.read_region::<u8>(Hyperslab::starting_at(start).with_count(count))
+    }
+
+    pub fn read_u16(ds: &Dataset, start: &[u64], count: &[u64]) -> Result<Vec<u16>, Error> {
+        ds.read_region::<u16>(Hyperslab::starting_at(start).with_count(count))
+    }
+
+    pub fn read_u32(ds: &Dataset, start: &[u64], count: &[u64]) -> Result<Vec<u32>, Error> {
+        ds.read_region::<u32>(Hyperslab::starting_at(start).with_count(count))
+    }
+
+    pub fn read_u64(ds: &Dataset, start: &[u64], count: &[u64]) -> Result<Vec<u64>, Error> {
+        ds.read_region::<u64>(Hyperslab::starting_at(start).with_count(count))
+    }
+
+    pub fn read_strings(ds: &Dataset, start: &[u64], count: &[u64]) -> Result<Vec<String>, Error> {
+        ds.read_string_region(Hyperslab::starting_at(start).with_count(count))
+    }
+
+    pub fn read_raw(ds: &Dataset, start: &[u64], count: &[u64]) -> Result<Vec<u8>, Error> {
+        ds.read_raw_region(Hyperslab::starting_at(start).with_count(count))
+    }
     use super::*;
     use hdf5_pure::VariableLengthType;
 
