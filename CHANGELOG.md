@@ -2,6 +2,10 @@
 
 Entries go under the date they land on `trunk`, newest first.
 
+## 2026-12-22
+
+- Fix datasets with array types and nested compounds failing to open
+
 ## 2026-12-15
 
 - Deploy only the hdf5-pure versions pinned in Cargo.lock, updated by pull requests that merge once CI passes

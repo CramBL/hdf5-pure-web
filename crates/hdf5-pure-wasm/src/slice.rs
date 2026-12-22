@@ -66,6 +66,11 @@ pub fn parse_selection(
     Ok((start, count))
 }
 
+/// Whether a selection indexes every dimension, e.g. `"3"` or `"3, 5"`.
+pub fn selects_one_element(selection: &str) -> bool {
+    !selection.trim().is_empty() && !selection.contains(':')
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

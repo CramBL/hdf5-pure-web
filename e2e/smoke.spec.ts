@@ -48,6 +48,18 @@ test('every sample dataset renders without errors', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test('array and nested compound elements render in the Scalar view', async ({ page }) => {
+  const errors = collectErrors(page);
+  await openSample(page);
+
+  await page.getByRole('treeitem', { name: 'types' }).click();
+  await page.getByRole('treeitem', { name: 'particles' }).click();
+  await expect(page.getByText('electron')).toBeVisible();
+  await page.getByRole('treeitem', { name: 'vec3_f32' }).click();
+  await expect(page.getByText(/^\[\s*1,\s*0,\s*0\s*\]$/)).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test('nested groups and NeXus default plot', async ({ page }) => {
   const errors = collectErrors(page);
   await openSample(page);

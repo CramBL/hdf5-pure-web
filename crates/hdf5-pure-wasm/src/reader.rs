@@ -3,7 +3,7 @@
 use hdf5_pure::{AttrValue, Dataset, Datatype, File, Group};
 
 use crate::model::{Attribute, Entity, Shape, dtype_of, filter_of};
-use crate::slice::parse_selection;
+use crate::slice::{parse_selection, selects_one_element};
 use crate::values::{self, Data, Value};
 
 enum Node {
@@ -33,14 +33,15 @@ pub fn attr_values(file: &File, path: &str) -> Result<Vec<(String, Value)>, Stri
     Ok(out)
 }
 
-/// Returns the selected values and whether the dataset is scalar.
+/// Returns the selected values and whether they are a single element, which H5Web expects unwrapped.
 pub fn value(file: &File, path: &str, selection: Option<&str>) -> Result<(Data, bool), String> {
     let Node::Dataset(ds) = resolve(file, &normalize(path))? else {
         return Err(format!("{path} is not a dataset"));
     };
     let shape = ds.shape().map_err(|e| e.to_string())?;
     let (start, count) = parse_selection(&shape, selection)?;
-    Ok((values::read(&ds, &start, &count)?, shape.is_empty()))
+    let is_scalar = shape.is_empty() || selection.is_some_and(selects_one_element);
+    Ok((values::read(&ds, &start, &count)?, is_scalar))
 }
 
 /// Bounds the search walk: hdf5-pure exposes no object identity, so hard-link cycles
@@ -295,6 +296,27 @@ mod tests {
                 Value::Num(1.0),
             ])
         );
+    }
+
+    #[test]
+    fn index_only_selection_reads_one_bare_element() {
+        let file = sample();
+        assert_eq!(
+            value(&file, "/types/vec3_f32", Some("1")).unwrap(),
+            (
+                Data::Values(vec![Value::List(vec![
+                    Value::Num(0.0),
+                    Value::Num(1.0),
+                    Value::Num(0.0),
+                ])]),
+                true
+            )
+        );
+        assert!(value(&file, "/types/particles", Some("0")).unwrap().1);
+        assert!(value(&file, "/image_f32", Some("2,5")).unwrap().1);
+        assert!(!value(&file, "/image_f32", Some("2,:")).unwrap().1);
+        assert!(!value(&file, "/types/vec3_f32", Some("0:1")).unwrap().1);
+        assert!(!value(&file, "/types/vec3_f32", None).unwrap().1);
     }
 
     #[test]
