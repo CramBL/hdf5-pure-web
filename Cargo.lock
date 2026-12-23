@@ -79,7 +79,7 @@ dependencies = [
 [[package]]
 name = "hdf5-pure"
 version = "0.49.0-rc.1"
-source = "git+https://github.com/CramBL/hdf5-pure?branch=main#a01cfc8d58a65182b2802a55833ee8ec7608deab"
+source = "git+https://github.com/CramBL/hdf5-pure?branch=main#819c0c0ebdaaeaae4778b722435aab38a67c4c85"
 dependencies = [
  "hdf5-pure-core 0.49.0-rc.1 (git+https://github.com/CramBL/hdf5-pure?branch=main)",
  "hdf5-pure-data 0.49.0-rc.1 (git+https://github.com/CramBL/hdf5-pure?branch=main)",
@@ -100,7 +100,7 @@ checksum = "dd0aa5f5aece0bc5c021f70fced8f4797b5fde5fc020ec6a409d15bc7d1bf48b"
 [[package]]
 name = "hdf5-pure-core"
 version = "0.49.0-rc.1"
-source = "git+https://github.com/CramBL/hdf5-pure?branch=main#a01cfc8d58a65182b2802a55833ee8ec7608deab"
+source = "git+https://github.com/CramBL/hdf5-pure?branch=main#819c0c0ebdaaeaae4778b722435aab38a67c4c85"
 
 [[package]]
 name = "hdf5-pure-data"
@@ -117,7 +117,7 @@ dependencies = [
 [[package]]
 name = "hdf5-pure-data"
 version = "0.49.0-rc.1"
-source = "git+https://github.com/CramBL/hdf5-pure?branch=main#a01cfc8d58a65182b2802a55833ee8ec7608deab"
+source = "git+https://github.com/CramBL/hdf5-pure?branch=main#819c0c0ebdaaeaae4778b722435aab38a67c4c85"
 dependencies = [
  "hdf5-pure-core 0.49.0-rc.1 (git+https://github.com/CramBL/hdf5-pure?branch=main)",
  "hdf5-pure-filter 0.49.0-rc.1 (git+https://github.com/CramBL/hdf5-pure?branch=main)",
@@ -144,7 +144,7 @@ dependencies = [
 [[package]]
 name = "hdf5-pure-engine"
 version = "0.49.0-rc.1"
-source = "git+https://github.com/CramBL/hdf5-pure?branch=main#a01cfc8d58a65182b2802a55833ee8ec7608deab"
+source = "git+https://github.com/CramBL/hdf5-pure?branch=main#819c0c0ebdaaeaae4778b722435aab38a67c4c85"
 dependencies = [
  "hdf5-pure-core 0.49.0-rc.1 (git+https://github.com/CramBL/hdf5-pure?branch=main)",
  "hdf5-pure-data 0.49.0-rc.1 (git+https://github.com/CramBL/hdf5-pure?branch=main)",
@@ -163,16 +163,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1adc80218fda454c4ddf5de0f1f7d61d522300f55fecd8d63e6c240481763448"
 dependencies = [
  "hdf5-pure-core 0.49.0-rc.1 (registry+https://github.com/rust-lang/crates.io-index)",
- "miniz_oxide",
+ "miniz_oxide 0.8.9",
 ]
 
 [[package]]
 name = "hdf5-pure-filter"
 version = "0.49.0-rc.1"
-source = "git+https://github.com/CramBL/hdf5-pure?branch=main#a01cfc8d58a65182b2802a55833ee8ec7608deab"
+source = "git+https://github.com/CramBL/hdf5-pure?branch=main#819c0c0ebdaaeaae4778b722435aab38a67c4c85"
 dependencies = [
  "hdf5-pure-core 0.49.0-rc.1 (git+https://github.com/CramBL/hdf5-pure?branch=main)",
- "miniz_oxide",
+ "miniz_oxide 0.9.1",
 ]
 
 [[package]]
@@ -188,7 +188,7 @@ dependencies = [
 [[package]]
 name = "hdf5-pure-format"
 version = "0.49.0-rc.1"
-source = "git+https://github.com/CramBL/hdf5-pure?branch=main#a01cfc8d58a65182b2802a55833ee8ec7608deab"
+source = "git+https://github.com/CramBL/hdf5-pure?branch=main#819c0c0ebdaaeaae4778b722435aab38a67c4c85"
 dependencies = [
  "byteorder",
  "hdf5-pure-core 0.49.0-rc.1 (git+https://github.com/CramBL/hdf5-pure?branch=main)",
@@ -208,7 +208,7 @@ dependencies = [
 [[package]]
 name = "hdf5-pure-fs"
 version = "0.49.0-rc.1"
-source = "git+https://github.com/CramBL/hdf5-pure?branch=main#a01cfc8d58a65182b2802a55833ee8ec7608deab"
+source = "git+https://github.com/CramBL/hdf5-pure?branch=main#819c0c0ebdaaeaae4778b722435aab38a67c4c85"
 dependencies = [
  "hdf5-pure-core 0.49.0-rc.1 (git+https://github.com/CramBL/hdf5-pure?branch=main)",
  "hdf5-pure-io 0.49.0-rc.1 (git+https://github.com/CramBL/hdf5-pure?branch=main)",
@@ -227,7 +227,7 @@ dependencies = [
 [[package]]
 name = "hdf5-pure-io"
 version = "0.49.0-rc.1"
-source = "git+https://github.com/CramBL/hdf5-pure?branch=main#a01cfc8d58a65182b2802a55833ee8ec7608deab"
+source = "git+https://github.com/CramBL/hdf5-pure?branch=main#819c0c0ebdaaeaae4778b722435aab38a67c4c85"
 dependencies = [
  "hdf5-pure-core 0.49.0-rc.1 (git+https://github.com/CramBL/hdf5-pure?branch=main)",
 ]
@@ -245,7 +245,7 @@ dependencies = [
 [[package]]
 name = "hdf5-pure-mat"
 version = "0.49.0-rc.1"
-source = "git+https://github.com/CramBL/hdf5-pure?branch=main#a01cfc8d58a65182b2802a55833ee8ec7608deab"
+source = "git+https://github.com/CramBL/hdf5-pure?branch=main#819c0c0ebdaaeaae4778b722435aab38a67c4c85"
 dependencies = [
  "hdf5-pure-core 0.49.0-rc.1 (git+https://github.com/CramBL/hdf5-pure?branch=main)",
  "hdf5-pure-engine 0.49.0-rc.1 (git+https://github.com/CramBL/hdf5-pure?branch=main)",
@@ -265,7 +265,7 @@ dependencies = [
 [[package]]
 name = "hdf5-pure-metadata"
 version = "0.49.0-rc.1"
-source = "git+https://github.com/CramBL/hdf5-pure?branch=main#a01cfc8d58a65182b2802a55833ee8ec7608deab"
+source = "git+https://github.com/CramBL/hdf5-pure?branch=main#819c0c0ebdaaeaae4778b722435aab38a67c4c85"
 dependencies = [
  "hdf5-pure-core 0.49.0-rc.1 (git+https://github.com/CramBL/hdf5-pure?branch=main)",
  "hdf5-pure-filter 0.49.0-rc.1 (git+https://github.com/CramBL/hdf5-pure?branch=main)",
@@ -284,7 +284,7 @@ dependencies = [
 [[package]]
 name = "hdf5-pure-space"
 version = "0.49.0-rc.1"
-source = "git+https://github.com/CramBL/hdf5-pure?branch=main#a01cfc8d58a65182b2802a55833ee8ec7608deab"
+source = "git+https://github.com/CramBL/hdf5-pure?branch=main#819c0c0ebdaaeaae4778b722435aab38a67c4c85"
 dependencies = [
  "hdf5-pure-core 0.49.0-rc.1 (git+https://github.com/CramBL/hdf5-pure?branch=main)",
 ]
@@ -322,6 +322,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1fa76a2c86f704bdb222d66965fb3d63269ce38518b83cb0575fca855ebb6316"
 dependencies = [
  "adler2",
+]
+
+[[package]]
+name = "miniz_oxide"
+version = "0.9.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b63fbc4a50860e98e7b2aa7804ded1db5cbc3aff9193adaff57a6931bf7c4b4c"
+dependencies = [
+ "adler2",
+ "simd-adler32",
 ]
 
 [[package]]
@@ -401,6 +411,12 @@ dependencies = [
  "quote",
  "syn",
 ]
+
+[[package]]
+name = "simd-adler32"
+version = "0.3.10"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3a219298ac11a56ea9a6d2120044824d6f01aeb034955e7af7bc16858527deea"
 
 [[package]]
 name = "slab"
